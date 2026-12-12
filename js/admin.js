@@ -1,0 +1,136 @@
+const toast = m => { const e = $('#toast'); e.textContent = m; e.hidden = false; setTimeout(() => (e.hidden = true), 2500); };
+
+// ---- Auth & tabs ----
+async function boot() {
+  const { data } = await db.auth.getSession();
+  $('#login').hidden = !!data.session; $('#panel').hidden = !data.session;
+  if (data.session) { loadSettings(); loadPhotos(); loadMusic(); loadGuests(); loadRsvps(); }
+}
+$('#login').onsubmit = async e => {
+  e.preventDefault(); const f = new FormData(e.target);
+  const { error } = await db.auth.signInWithPassword({ email: f.get('email'), password: f.get('password') });
+  error ? toast(error.message) : boot();
+};
+$('#logout').onclick = async () => { await db.auth.signOut(); boot(); };
+$$('[data-tab]').forEach(b => (b.onclick = () => $$('.tab:not(#login)').forEach(e => (e.hidden = e.id !== b.dataset.tab))));
+
+// ---- Settings (form is generated from this list) ----
+const FIELDS = [
+  ['couple_name_1', 'Groom name (first name + family name)'], ['couple_name_2', 'Bride name (first name + family name)'], ['wedding_date', 'Wedding date & time', 'datetime-local'],
+  ['venue_name', 'Venue name'], ['venue_address', 'Venue address'],
+  ['hero_title_en', 'Hero title (EN)'], ['hero_title_am', 'Hero title (AM)'],
+  ['hero_message_en', 'Hero message (EN)', 'area'], ['hero_message_am', 'Hero message (AM)', 'area'],
+  ['story_en', 'Our story (EN)', 'area'], ['story_am', 'Our story (AM)', 'area'],
+  ['scripture_en', 'Scripture / quote (EN)', 'area'], ['scripture_am', 'Scripture / quote (AM)', 'area'], ['scripture_ref', 'Scripture reference'],
+  ['closing_en', 'Closing message (EN)', 'area'], ['closing_am', 'Closing message (AM)', 'area'],
+  ['schedule_en', 'Program (EN) — one per line: time | title | description', 'area'],
+  ['schedule_am', 'Program (AM) — one per line: time | title | description', 'area'],
+  ['active_theme_index', 'Default theme', 'theme'], ['music_autoplay', 'Start music on first tap', 'checkbox']
+];
+const sf = $('#sf');
+sf.innerHTML = FIELDS.map(([n, l, ty]) => `<label>${l}` + (
+  ty === 'area' ? `<textarea name="${n}" rows="3"></textarea>` :
+  ty === 'theme' ? `<select name="${n}">${THEMES.map((x, i) => `<option value="${i}">${x}</option>`).join('')}</select>` :
+  `<input name="${n}" type="${ty || 'text'}">`) + '</label>').join('') + '<button class="btn">Save details</button>';
+
+const SCH = ['schedule_en', 'schedule_am'];
+const toLines = a => (a || []).map(x => [x.time, x.title, x.desc || ''].join(' | ')).join('\n');
+const fromLines = s => s.split('\n').filter(l => l.trim()).map(l => { const [time, title, desc] = l.split('|').map(x => x.trim()); return { time, title, desc: desc || '' }; });
+
+async function loadSettings() {
+  const { data } = await db.from('settings').select('*').eq('id', 1).single();
+  [1, 2].forEach(n => ($('#pi' + n).src = data['couple_photo_' + n] || ''));
+  for (const el of sf.elements) {
+    if (!el.name) continue; let v = data[el.name];
+    if (SCH.includes(el.name)) v = toLines(v);
+    else if (el.name === 'wedding_date' && v) { const d = new Date(v); v = new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); }
+    el.type === 'checkbox' ? (el.checked = !!v) : (el.value = v ?? '');
+  }
+}
+sf.onsubmit = async e => {
+  e.preventDefault(); const o = { updated_at: new Date().toISOString() };
+  for (const el of sf.elements) {
+    if (!el.name) continue; let v = el.type === 'checkbox' ? el.checked : el.value;
+    if (SCH.includes(el.name)) v = fromLines(v);
+    else if (el.name === 'wedding_date') v = v ? new Date(v).toISOString() : null;
+    else if (el.name === 'active_theme_index') v = +v;
+    o[el.name] = v;
+  }
+  const { error } = await db.from('settings').update(o).eq('id', 1);
+  toast(error ? error.message : 'Saved ✓');
+};
+
+// ---- Groom / bride portraits (saved straight to settings) ----
+[1, 2].forEach(n => ($('#pf' + n).onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { const url = await upload('photos', f); await db.from('settings').update({ ['couple_photo_' + n]: url }).eq('id', 1); $('#pi' + n).src = url; toast('Photo saved ✓'); }
+  catch (x) { toast(x.message); }
+}));
+
+// ---- Reusable editable list: used for photos, music and guests ----
+async function grid(table, el, cols, opts = {}) {
+  const { order = 'created_at', bucket, img } = opts;
+  const { data, error } = await db.from(table).select('*').order(order);
+  if (error) return (el.textContent = error.message);
+  el.innerHTML = '';
+  data.forEach(r => {
+    const row = document.createElement('div'); row.className = 'row';
+    row.innerHTML = (img ? `<img src="${esc(r.url)}">` : '') +
+      cols.map(([k, ty]) => `<input data-k="${k}" type="${ty || 'text'}" placeholder="${k}" value="${esc(r[k] ?? '')}">`).join('') +
+      (opts.link ? '<button class="l">Copy link</button>' : '') + '<button class="s">Save</button><button class="d danger">Delete</button>';
+    $('.s', row).onclick = async () => {
+      const o = {}; $$('input', row).forEach(i => (o[i.dataset.k] = i.type === 'number' ? +i.value : i.value));
+      const { error } = await db.from(table).update(o).eq('id', r.id); toast(error ? error.message : 'Saved ✓');
+    };
+    if (opts.link) $('.l', row).onclick = () => { const u = new URL('index.html', location.href); u.searchParams.set('guest', r.full_name); navigator.clipboard.writeText(u.href); toast('Invitation link copied ✓'); };
+    $('.d', row).onclick = async () => {
+      if (!confirm('Delete this item?')) return;
+      if (bucket) await db.storage.from(bucket).remove([decodeURIComponent(r.url.split('/' + bucket + '/')[1])]);
+      await db.from(table).delete().eq('id', r.id); grid(table, el, cols, opts);
+    };
+    el.append(row);
+  });
+}
+async function upload(bucket, file) {
+  const path = Date.now() + '-' + file.name.replace(/[^\w.-]/g, '_');
+  const { error } = await db.storage.from(bucket).upload(path, file);
+  if (error) throw error;
+  return db.storage.from(bucket).getPublicUrl(path).data.publicUrl;
+}
+async function uploadMany(input, bucket, makeRow, reload) {
+  for (const f of input.files) {
+    try { await db.from(makeRow.table).insert(makeRow(await upload(bucket, f), f)); } catch (x) { toast(x.message); }
+  }
+  input.value = ''; reload();
+}
+
+const loadPhotos = () => grid('photos', $('#photoList'), [['caption_en'], ['caption_am'], ['sort_order', 'number']], { order: 'sort_order', bucket: 'photos', img: true });
+const loadMusic = () => grid('music_tracks', $('#musicList'), [['title'], ['sort_order', 'number']], { order: 'sort_order', bucket: 'music' });
+const loadGuests = () => grid('guests', $('#guestList'), [['full_name'], ['phone'], ['group_name'], ['seats', 'number'], ['status']], { link: true });
+
+const photoRow = url => ({ url }); photoRow.table = 'photos';
+const musicRow = (url, f) => ({ url, title: f.name.replace(/\.[^.]+$/, '') }); musicRow.table = 'music_tracks';
+$('#photoFile').onchange = e => uploadMany(e.target, 'photos', photoRow, loadPhotos);
+$('#musicFile').onchange = e => uploadMany(e.target, 'music', musicRow, loadMusic);
+$('#addGuest').onclick = async () => {
+  const full_name = prompt('Guest name?'); if (!full_name) return;
+  const { error } = await db.from('guests').insert({ full_name }); error ? toast(error.message) : loadGuests();
+};
+
+// ---- RSVPs ----
+let rsvps = [];
+async function loadRsvps() {
+  ({ data: rsvps } = await db.from('rsvps').select('*').order('created_at', { ascending: false }));
+  const n = a => rsvps.filter(r => r.attending === a).reduce((s, r) => s + r.number_of_guests, 0);
+  $('#sum').textContent = `Attending: ${n('yes')} guests · Maybe: ${n('maybe')} · Declined: ${rsvps.filter(r => r.attending === 'no').length} replies`;
+  $('#rsvpList').innerHTML = '<table><tr><th>Name</th><th>Reply</th><th>Guests</th><th>Message</th><th>Date</th><th></th></tr>' +
+    rsvps.map(r => `<tr><td>${esc(r.full_name)}</td><td>${r.attending}</td><td>${r.number_of_guests}</td><td>${esc(r.message || '')}</td><td>${new Date(r.created_at).toLocaleDateString()}</td><td><button class="danger" data-id="${r.id}">✕</button></td></tr>`).join('') + '</table>';
+  $$('#rsvpList button').forEach(b => (b.onclick = async () => { if (confirm('Delete reply?')) { await db.from('rsvps').delete().eq('id', b.dataset.id); loadRsvps(); } }));
+}
+$('#csv').onclick = () => {
+  const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const csv = ['name,reply,guests,message,date', ...rsvps.map(r => [r.full_name, r.attending, r.number_of_guests, r.message, r.created_at].map(q).join(','))].join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'rsvps.csv'; a.click();
+};
+
+initToolbar(); boot();

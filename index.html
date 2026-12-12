@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html class="snap" lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wedding Invitation</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,500;1,300;1,500&family=Jost:wght@300;400;500&family=Pinyon+Script&family=Noto+Serif+Ethiopic:wght@300;500&family=Noto+Sans+Ethiopic:wght@300;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="lock">
+<header class="bar" id="tb" data-lang="1"></header>
+
+<div id="cover"><div class="frame">
+  <p class="eyebrow" data-i18n="invited"></p>
+  <h1 class="names"><span class="n1"></span><i>&amp;</i><span class="n2"></span></h1>
+  <p class="dear"><span data-i18n="dear"></span> <em id="guestName"></em></p>
+  <button id="open" class="btn" data-i18n="open"></button>
+</div></div>
+
+<section id="hero"><div class="hero-in">
+  <div><p class="eyebrow" data-i18n="with"></p>
+    <h1 class="names"><span class="n1"></span><i>&amp;</i><span class="n2"></span></h1>
+    <h2 class="sub" data-l="hero_title"></h2><p class="lead" data-l="hero_message"></p>
+    <p class="date"></p><div id="count" class="count"></div></div>
+  <div class="arch" id="heroImg"></div>
+</div></section>
+
+<section id="couple" class="alt"><p class="eyebrow" data-i18n="couple"></p>
+  <div class="duo">
+    <figure class="person reveal"><div class="pic" id="p1"></div><div class="cap"><span class="role" data-i18n="groom"></span><span class="n1"></span></div></figure>
+    <span class="amp">&amp;</span>
+    <figure class="person reveal"><div class="pic" id="p2"></div><div class="cap"><span class="role" data-i18n="bride"></span><span class="n2"></span></div></figure>
+  </div></section>
+
+<section id="story"><p class="eyebrow">02</p><h2 data-i18n="story"></h2><p class="text reveal" data-l="story"></p></section>
+
+<section id="scripture" class="alt"><div class="quote reveal"><span class="qm">“</span><p data-l="scripture"></p><cite data-f="scripture_ref"></cite></div></section>
+
+<section id="program"><p class="eyebrow">03</p><h2 data-i18n="schedule"></h2><ul id="tl" class="tl"></ul></section>
+
+<section id="gallery" class="alt"><p class="eyebrow">04</p><h2 data-i18n="gallery"></h2>
+  <div class="slider"><button id="prev" class="arrow" aria-label="Previous">‹</button><div id="rail" class="rail"></div><button id="next" class="arrow" aria-label="Next">›</button></div></section>
+
+<section id="venue"><p class="eyebrow">05</p><h2 data-i18n="venue"></h2><h3 class="vn" data-f="venue_name"></h3><p data-f="venue_address"></p><p class="date"></p>
+  <a id="map" class="btn" target="_blank" rel="noopener" data-i18n="map"></a></section>
+
+<section id="rsvp" class="alt"><p class="eyebrow">06</p><h2 data-i18n="rsvp"></h2><p class="lead" data-i18n="rsvpSub"></p>
+  <form id="rsvpForm" class="form">
+    <label><span data-i18n="name"></span><input name="full_name" required></label>
+    <div class="seg"><label><input type="radio" name="attending" value="yes" checked><span data-i18n="yes"></span></label><label><input type="radio" name="attending" value="maybe"><span data-i18n="maybe"></span></label><label><input type="radio" name="attending" value="no"><span data-i18n="no"></span></label></div>
+    <label><span data-i18n="guests"></span><input name="number_of_guests" type="number" min="0" max="20" value="1"></label>
+    <label><span data-i18n="msg"></span><textarea name="message" rows="2"></textarea></label>
+    <button class="btn" data-i18n="send"></button><p id="rsvpMsg" class="lead"></p>
+  </form></section>
+
+<section id="closing"><div class="orn">❦</div><p class="eyebrow" data-i18n="bye"></p>
+  <p class="text big-q" data-l="closing"></p>
+  <h1 class="names sm"><span class="n1"></span><i>&amp;</i><span class="n2"></span></h1><p class="date"></p></section>
+
+<div id="player" class="player" hidden><button id="pv">⏮</button><button id="pp">▶</button><button id="nx">⏭</button><span id="mt"></span></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="js/config.js"></script><script src="js/shared.js"></script><script src="js/app.js"></script>
+</body></html>

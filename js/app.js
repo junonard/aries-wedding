@@ -1,0 +1,78 @@
+let S = {}, photos = [], tracks = [], idx = 0;
+const GUEST = new URLSearchParams(location.search).get('guest');
+const pick = k => S[k + '_' + lang] || S[k + '_en'] || '';
+const nameHtml = n => { const [a, ...r] = (n || '').trim().split(/\s+/); return `<b>${esc(a || '')}</b><small>${esc(r.join(' '))}</small>`; };
+
+function render() {
+  $$('.n1').forEach(e => (e.innerHTML = nameHtml(S.couple_name_1)));
+  $$('.n2').forEach(e => (e.innerHTML = nameHtml(S.couple_name_2)));
+  $$('[data-f]').forEach(e => (e.textContent = S[e.dataset.f] || ''));
+  $$('[data-l]').forEach(e => (e.textContent = pick(e.dataset.l)));
+  $('#guestName').textContent = GUEST || t('guest');
+  const d = S.wedding_date && new Date(S.wedding_date);
+  $$('.date').forEach(e => (e.textContent = d ? d.toLocaleString(lang === 'am' ? 'am-ET' : 'en-US', { dateStyle: 'full', timeStyle: 'short' }) : ''));
+  $('#story').hidden = !pick('story'); $('#scripture').hidden = !pick('scripture');
+  $('#map').href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent((S.venue_name || '') + ' ' + (S.venue_address || ''));
+  const sch = S['schedule_' + lang]?.length ? S['schedule_' + lang] : S.schedule_en || [];
+  $('#tl').innerHTML = sch.map(e => `<li class="reveal"><time>${esc(e.time)}</time><div><h3>${esc(e.title)}</h3><p>${esc(e.desc || '')}</p></div></li>`).join('');
+  $('#rail').innerHTML = photos.map(p => `<figure class="card"><img loading="lazy" src="${esc(p.url)}" alt=""><figcaption>${esc(p['caption_' + lang] || p.caption_en || '')}</figcaption></figure>`).join('');
+  $('#gallery').hidden = !photos.length;
+  $('#heroImg').style.backgroundImage = photos[0] ? `url("${photos[0].url}")` : ''; $('#heroImg').hidden = !photos.length;
+  [1, 2].forEach(n => { const u = S['couple_photo_' + n]; $('#p' + n).style.backgroundImage = u ? `url("${u}")` : ''; });
+  $('#couple').hidden = !(S.couple_photo_1 || S.couple_photo_2);
+  tick(); observe();
+}
+function tick() {
+  if (!S.wedding_date) return;
+  const ms = Math.max(0, new Date(S.wedding_date) - Date.now()) / 1000;
+  const v = [ms / 86400, (ms % 86400) / 3600, (ms % 3600) / 60, ms % 60].map(Math.floor);
+  $('#count').innerHTML = ['d', 'h', 'm', 's'].map((k, i) => `<div><b>${String(v[i]).padStart(2, '0')}</b><span>${t(k)}</span></div>`).join('');
+}
+function observe() {
+  const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && e.target.classList.add('in')), { threshold: 0.15 });
+  $$('.reveal:not(.in)').forEach(e => io.observe(e));
+}
+
+// ---- Photo slider: arrows scroll one card ----
+const rail = $('#rail');
+const step = () => (rail.querySelector('.card')?.offsetWidth || 260) + 20;
+$('#prev').onclick = () => rail.scrollBy({ left: -step(), behavior: 'smooth' });
+$('#next').onclick = () => rail.scrollBy({ left: step(), behavior: 'smooth' });
+
+// ---- Music ----
+const au = new Audio();
+function load(n) { if (!tracks.length) return; idx = (n + tracks.length) % tracks.length; au.src = tracks[idx].url; $('#mt').textContent = tracks[idx].title; }
+au.onplay = () => ($('#pp').textContent = '❚❚'); au.onpause = () => ($('#pp').textContent = '▶');
+au.onended = () => { load(idx + 1); au.play(); };
+$('#pp').onclick = () => (au.paused ? au.play().catch(() => {}) : au.pause());
+$('#nx').onclick = () => { load(idx + 1); au.play(); };
+$('#pv').onclick = () => { load(idx - 1); au.play(); };
+
+// ---- Cover ----
+$('#open').onclick = () => {
+  document.body.classList.remove('lock'); $('#cover').classList.add('gone');
+  if (S.music_autoplay && tracks.length) au.play().catch(() => {});
+  setTimeout(() => $('#cover').remove(), 1000);
+};
+
+// ---- RSVP ----
+$('#rsvpForm').onsubmit = async e => {
+  e.preventDefault(); const f = new FormData(e.target);
+  const { error } = await db.from('rsvps').insert({ full_name: f.get('full_name'), attending: f.get('attending'), number_of_guests: +f.get('number_of_guests'), message: f.get('message') });
+  $('#rsvpMsg').textContent = error ? error.message : t('thanks');
+  if (!error) e.target.reset();
+};
+
+(async () => {
+  initToolbar(render);
+  if (GUEST) $('[name=full_name]').value = GUEST;
+  const [s, p, m] = await Promise.all([
+    db.from('settings').select('*').eq('id', 1).single(),
+    db.from('photos').select('*').order('sort_order'),
+    db.from('music_tracks').select('*').order('sort_order')
+  ]);
+  S = s.data || {}; photos = p.data || []; tracks = m.data || [];
+  if (!localStorage.theme) setTheme(THEMES[S.active_theme_index] || THEMES[0]);
+  document.title = [S.couple_name_1, S.couple_name_2].filter(Boolean).join(' & ') || document.title;
+  $('#player').hidden = !tracks.length; load(0); render(); setInterval(tick, 1000);
+})();
