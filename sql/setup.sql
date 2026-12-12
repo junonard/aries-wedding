@@ -38,3 +38,11 @@ create policy "admin all guests" on guests for all to authenticated using (true)
 insert into storage.buckets (id, name, public) values ('photos','photos',true), ('music','music',true) on conflict (id) do nothing;
 create policy "public read files" on storage.objects for select to public using (bucket_id in ('photos','music'));
 create policy "admin manage files" on storage.objects for all to authenticated using (bucket_id in ('photos','music')) with check (bucket_id in ('photos','music'));
+
+-- Table access for the Supabase roles (without this you get "permission denied for table ...")
+grant usage on schema public to anon, authenticated;
+grant select on settings, photos, music_tracks to anon;
+grant insert on rsvps to anon, authenticated;
+grant select, update on settings to authenticated;
+grant select, insert, update, delete on photos, music_tracks, guests to authenticated;
+grant select, delete on rsvps to authenticated;

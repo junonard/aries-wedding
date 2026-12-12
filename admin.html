@@ -1,18 +1,31 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Admin</title><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;1,300&family=Jost:wght@300;500&display=swap" rel="stylesheet"><link rel="stylesheet" href="css/style.css"><meta name="robots" content="noindex"></head>
-<body><div class="wrap">
+<title>Admin</title><meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;1,300&family=Jost:wght@300;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css"></head>
+<body>
 <header class="bar" id="tb"></header>
-<p class="eyebrow">Wedding</p><h2>Admin Panel</h2>
-<form id="login" class="tab form"><label>Email<input name="email" type="email" required></label><label>Password<input name="password" type="password" required></label><button class="btn">Log in</button></form>
-<div id="panel" hidden>
+
+<main id="loginPage" class="login">
+  <form id="login">
+    <div class="orn">❦</div>
+    <div><p class="eyebrow">Wedding</p><h2>Admin Login</h2></div>
+    <label>Email<input name="email" type="email" autocomplete="username" required></label>
+    <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+    <button class="btn">Log in</button>
+  </form>
+</main>
+
+<div class="wrap" id="panel" hidden>
+  <p class="eyebrow">Wedding</p><h2>Admin Panel</h2>
   <nav><button data-tab="t-details">Details</button><button data-tab="t-photos">Photos</button><button data-tab="t-music">Music</button><button data-tab="t-guests">Guests</button><button data-tab="t-rsvps">RSVPs</button><button id="logout" class="danger">Log out</button></nav>
   <div class="tab" id="t-details"><div class="row"><label>Groom photo<input id="pf1" type="file" accept="image/*"></label><img id="pi1" alt=""><label>Bride photo<input id="pf2" type="file" accept="image/*"></label><img id="pi2" alt=""></div><form id="sf"></form></div>
   <div class="tab" id="t-photos" hidden><input id="photoFile" type="file" accept="image/*" multiple><div id="photoList"></div></div>
   <div class="tab" id="t-music" hidden><input id="musicFile" type="file" accept="audio/*" multiple><div id="musicList"></div></div>
   <div class="tab" id="t-guests" hidden><button id="addGuest" class="btn">+ Add guest</button><div id="guestList"></div></div>
   <div class="tab" id="t-rsvps" hidden><p id="sum"></p><button id="csv" class="btn">Export CSV</button><div id="rsvpList" style="overflow-x:auto"></div></div>
-</div></div><div id="toast" hidden></div>
+</div>
+<div id="toast" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="js/config.js"></script><script src="js/shared.js"></script><script src="js/admin.js"></script>
 </body></html>

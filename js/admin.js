@@ -3,7 +3,7 @@ const toast = m => { const e = $('#toast'); e.textContent = m; e.hidden = false;
 // ---- Auth & tabs ----
 async function boot() {
   const { data } = await db.auth.getSession();
-  $('#login').hidden = !!data.session; $('#panel').hidden = !data.session;
+  $('#loginPage').hidden = !!data.session; $('#panel').hidden = !data.session;
   if (data.session) { loadSettings(); loadPhotos(); loadMusic(); loadGuests(); loadRsvps(); }
 }
 $('#login').onsubmit = async e => {
@@ -12,24 +12,29 @@ $('#login').onsubmit = async e => {
   error ? toast(error.message) : boot();
 };
 $('#logout').onclick = async () => { await db.auth.signOut(); boot(); };
-$$('[data-tab]').forEach(b => (b.onclick = () => $$('.tab:not(#login)').forEach(e => (e.hidden = e.id !== b.dataset.tab))));
+$$('[data-tab]').forEach(b => (b.onclick = () => { $$('.tab').forEach(e => (e.hidden = e.id !== b.dataset.tab)); $$('[data-tab]').forEach(x => x.classList.toggle('on', x === b)); }));
+$('[data-tab]').classList.add('on');
 
 // ---- Settings (form is generated from this list) ----
-const FIELDS = [
-  ['couple_name_1', 'Groom name (first name + family name)'], ['couple_name_2', 'Bride name (first name + family name)'], ['wedding_date', 'Wedding date & time', 'datetime-local'],
-  ['venue_name', 'Venue name'], ['venue_address', 'Venue address'],
-  ['hero_title_en', 'Hero title (EN)'], ['hero_title_am', 'Hero title (AM)'],
-  ['hero_message_en', 'Hero message (EN)', 'area'], ['hero_message_am', 'Hero message (AM)', 'area'],
-  ['story_en', 'Our story (EN)', 'area'], ['story_am', 'Our story (AM)', 'area'],
-  ['scripture_en', 'Scripture / quote (EN)', 'area'], ['scripture_am', 'Scripture / quote (AM)', 'area'], ['scripture_ref', 'Scripture reference'],
-  ['closing_en', 'Closing message (EN)', 'area'], ['closing_am', 'Closing message (AM)', 'area'],
-  ['schedule_en', 'Program (EN) — one per line: time | title | description', 'area'],
-  ['schedule_am', 'Program (AM) — one per line: time | title | description', 'area'],
-  ['active_theme_index', 'Default theme', 'theme'], ['music_autoplay', 'Start music on first tap', 'checkbox']
+const FIELDS = [  // [column, label, type, fullWidth]  (type 'h' = group heading)
+  ['', 'Couple', 'h'],
+  ['couple_name_1', 'Groom name (first name + family name)'], ['couple_name_2', 'Bride name (first name + family name)'],
+  ['', 'Date & venue', 'h'],
+  ['wedding_date', 'Wedding date & time', 'datetime-local'], ['venue_name', 'Venue name'], ['venue_address', 'Venue address', 'text', 1],
+  ['', 'Welcome', 'h'],
+  ['hero_title_en', 'Title (EN)'], ['hero_title_am', 'Title (AM)'],
+  ['hero_message_en', 'Message (EN)', 'area'], ['hero_message_am', 'Message (AM)', 'area'],
+  ['', 'Our story', 'h'], ['story_en', 'Story (EN)', 'area'], ['story_am', 'Story (AM)', 'area'],
+  ['', 'Scripture / quote', 'h'],
+  ['scripture_en', 'Scripture (EN)', 'area'], ['scripture_am', 'Scripture (AM)', 'area'], ['scripture_ref', 'Reference (e.g. John 3:16)', 'text', 1],
+  ['', 'Closing message', 'h'], ['closing_en', 'Closing (EN)', 'area'], ['closing_am', 'Closing (AM)', 'area'],
+  ['', 'Program', 'h'],
+  ['schedule_en', 'Program (EN) — one per line: time | title | description', 'area'], ['schedule_am', 'Program (AM) — one per line: time | title | description', 'area'],
+  ['', 'Display', 'h'], ['active_theme_index', 'Default theme', 'theme'], ['music_autoplay', 'Start music when the invitation is opened', 'checkbox']
 ];
 const sf = $('#sf');
-sf.innerHTML = FIELDS.map(([n, l, ty]) => `<label>${l}` + (
-  ty === 'area' ? `<textarea name="${n}" rows="3"></textarea>` :
+sf.innerHTML = FIELDS.map(([n, l, ty, w]) => ty === 'h' ? `<h3 class="grp">${l}</h3>` : `<label${w ? ' class="wide"' : ''}>${l}` + (
+  ty === 'area' ? `<textarea name="${n}" rows="${n.startsWith('schedule') ? 6 : 3}"></textarea>` :
   ty === 'theme' ? `<select name="${n}">${THEMES.map((x, i) => `<option value="${i}">${x}</option>`).join('')}</select>` :
   `<input name="${n}" type="${ty || 'text'}">`) + '</label>').join('') + '<button class="btn">Save details</button>';
 

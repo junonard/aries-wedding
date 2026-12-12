@@ -20,13 +20,24 @@ function render() {
   $('#heroImg').style.backgroundImage = photos[0] ? `url("${photos[0].url}")` : ''; $('#heroImg').hidden = !photos.length;
   [1, 2].forEach(n => { const u = S['couple_photo_' + n]; $('#p' + n).style.backgroundImage = u ? `url("${u}")` : ''; });
   $('#couple').hidden = !(S.couple_photo_1 || S.couple_photo_2);
-  tick(); observe();
+  tick(); observe(); fit();
 }
 function tick() {
   if (!S.wedding_date) return;
   const ms = Math.max(0, new Date(S.wedding_date) - Date.now()) / 1000;
   const v = [ms / 86400, (ms % 86400) / 3600, (ms % 3600) / 60, ms % 60].map(Math.floor);
   $('#count').innerHTML = ['d', 'h', 'm', 's'].map((k, i) => `<div><b>${String(v[i]).padStart(2, '0')}</b><span>${t(k)}</span></div>`).join('');
+}
+// Safety net: if a section's content is taller than the screen, shrink that content to fit
+function fit() {
+  $$('section').forEach(sec => {
+    if (sec.hidden) return;
+    const kids = [...sec.children]; kids.forEach(c => (c.style.zoom = ''));
+    const cs = getComputedStyle(sec), gap = parseFloat(cs.rowGap) || 0;
+    const have = sec.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    const need = kids.reduce((n, c) => n + c.getBoundingClientRect().height, 0) + gap * (kids.length - 1);
+    if (need > have) kids.forEach(c => (c.style.zoom = Math.max(0.55, (have / need) * 0.97)));
+  });
 }
 function observe() {
   const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && e.target.classList.add('in')), { threshold: 0.15 });
@@ -76,3 +87,5 @@ $('#rsvpForm').onsubmit = async e => {
   document.title = [S.couple_name_1, S.couple_name_2].filter(Boolean).join(' & ') || document.title;
   $('#player').hidden = !tracks.length; load(0); render(); setInterval(tick, 1000);
 })();
+window.addEventListener('resize', fit);
+document.fonts && document.fonts.ready.then(fit);
