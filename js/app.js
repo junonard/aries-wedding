@@ -1,5 +1,5 @@
 let S = {}, photos = [], tracks = [], idx = 0;
-const GUEST = new URLSearchParams(location.search).get('guest');
+const QS = new URLSearchParams(location.search), GUEST = QS.get('guest'), GUEST_AM = QS.get('guest_am');
 const tx = k => (lang === 'am' && S[k + '_am']) || S[k] || '';  // translated field with fallback
 const pick = k => S[k + '_' + lang] || S[k + '_en'] || '';
 const nameHtml = n => { const [a, ...r] = (n || '').trim().split(/\s+/); return `<b>${esc(a || '')}</b><small>${esc(r.join(' '))}</small>`; };
@@ -9,17 +9,18 @@ function render() {
   $$('.n2').forEach(e => (e.innerHTML = nameHtml(tx('couple_name_2'))));
   $$('[data-f]').forEach(e => (e.textContent = tx(e.dataset.f)));
   $$('[data-l]').forEach(e => (e.textContent = pick(e.dataset.l)));
-  $('#guestName').textContent = GUEST || t('guest');
+  $('#guestName').textContent = (lang === 'am' && GUEST_AM) || GUEST || t('guest');
   const d = S.wedding_date && new Date(S.wedding_date);
   $$('.date').forEach(e => (e.textContent = S['date_text_' + lang] || (d ? d.toLocaleString(lang === 'am' ? 'am-ET' : 'en-US', { dateStyle: 'full', timeStyle: 'short' }) : '')));
   $('#story').hidden = !pick('story'); $('#scripture').hidden = !pick('scripture');
   $('#map').href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent((S.venue_name || '') + ' ' + (S.venue_address || ''));
   const sch = S['schedule_' + lang]?.length ? S['schedule_' + lang] : S.schedule_en || [];
   $('#tl').innerHTML = sch.map(e => { const ti = e.title || e.time || '', tm = e.title ? e.time : ''; return `<li class="reveal"><time>${esc(tm)}</time><div><h3>${esc(ti)}</h3><p>${esc(e.desc)}</p></div></li>`; }).join('');
-  $('#rail').innerHTML = photos.map(p => `<figure class="card"><img loading="lazy" decoding="async" src="${esc(p.url)}" alt=""><figcaption>${esc(p['caption_' + lang] || p.caption_en || '')}</figcaption></figure>`).join('');
+  $('#rail').innerHTML = photos.map(p => `<figure class="card"><img loading="lazy" decoding="async" src="${esc(p.url)}" style="object-position:50% ${p.focus ?? 30}%" alt=""><figcaption>${esc(p['caption_' + lang] || p.caption_en || '')}</figcaption></figure>`).join('');
   $('#gallery').hidden = !photos.length;
-  $('#heroImg').style.backgroundImage = photos[0] ? `url("${photos[0].url}")` : ''; $('#heroImg').hidden = !photos.length;
-  [1, 2].forEach(n => { const u = S['couple_photo_' + n]; $('#p' + n).style.backgroundImage = u ? `url("${u}")` : ''; });
+  const hero = S.hero_photo || photos[0]?.url;
+  $('#heroImg').style.backgroundImage = hero ? `url("${hero}")` : ''; $('#heroImg').style.backgroundPosition = S.hero_photo_pos || '50% 30%'; $('#heroImg').hidden = !hero;
+  [1, 2].forEach(n => { const u = S['couple_photo_' + n], el = $('#p' + n); el.style.backgroundImage = u ? `url("${u}")` : ''; el.style.backgroundPosition = S['couple_photo_' + n + '_pos'] || '50% 30%'; });
   $('#couple').hidden = !(S.couple_photo_1 || S.couple_photo_2);
   tick(); observe(); fit();
 }

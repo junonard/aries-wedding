@@ -48,7 +48,7 @@ const fromLines = s => s.split('\n').filter(l => l.trim()).map(l => { const p = 
 
 async function loadSettings() {
   const { data } = await db.from('settings').select('*').eq('id', 1).single();
-  [1, 2].forEach(n => ($('#pi' + n).src = data['couple_photo_' + n] || ''));
+  PORTRAITS.forEach(([c]) => { $('#pi_' + c).src = data[c] || ''; const [x, y] = (data[c + '_pos'] || '50% 30%').match(/\d+/g); $('#px_' + c).value = x; $('#py_' + c).value = y; setPos(c); });
   for (const el of sf.elements) {
     if (!el.name) continue; let v = data[el.name];
     if (SCH.includes(el.name)) v = toLines(v);
@@ -69,15 +69,27 @@ sf.onsubmit = async e => {
   toast(error ? error.message : 'Saved ✓');
 };
 
-// ---- Groom / bride portraits (saved straight to settings) ----
-[1, 2].forEach(n => ($('#pf' + n).onchange = async e => {
-  const f = e.target.files[0]; if (!f) return;
-  try { const url = await upload('photos', f); await db.from('settings').update({ ['couple_photo_' + n]: url }).eq('id', 1); $('#pi' + n).src = url; toast('Photo saved ✓'); }
-  catch (x) { toast(x.message); }
-}));
+// ---- Main photos: hero, groom, bride (image + focus point, so faces are not cropped) ----
+const PORTRAITS = [['hero_photo', 'Hero photo'], ['couple_photo_1', 'Groom photo'], ['couple_photo_2', 'Bride photo']];
+$('#portraits').innerHTML = PORTRAITS.map(([c, l]) => `<div class="pt"><b>${l}</b><img id="pi_${c}" class="pv" alt=""><input id="pf_${c}" type="file" accept="image/*">
+  <label>Focus: left ↔ right<input id="px_${c}" type="range" min="0" max="100" value="50"></label>
+  <label>Focus: top ↕ bottom<input id="py_${c}" type="range" min="0" max="100" value="30"></label></div>`).join('');
+const posOf = c => `${$('#px_' + c).value}% ${$('#py_' + c).value}%`;
+const setPos = c => ($('#pi_' + c).style.objectPosition = posOf(c));
+PORTRAITS.forEach(([c]) => {
+  $('#pf_' + c).onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try { const url = await upload('photos', f); await db.from('settings').update({ [c]: url }).eq('id', 1); $('#pi_' + c).src = url; toast('Photo saved ✓'); }
+    catch (x) { toast(x.message); }
+  };
+  ['x', 'y'].forEach(a => {
+    $(`#p${a}_${c}`).oninput = () => setPos(c);
+    $(`#p${a}_${c}`).onchange = async () => { const { error } = await db.from('settings').update({ [c + '_pos']: posOf(c) }).eq('id', 1); toast(error ? error.message : 'Focus saved ✓'); };
+  });
+});
 
 // ---- Reusable editable list: used for photos, music and guests ----
-const LABELS = { caption_en: 'Caption (EN)', caption_am: 'Caption (AM)', sort_order: 'Order', title: 'Title', full_name: 'Full name', phone: 'Phone', group_name: 'Group', seats: 'Seats', status: 'Status' };
+const LABELS = { caption_en: 'Caption (EN)', caption_am: 'Caption (AM)', sort_order: 'Order', focus: 'Focus %', title: 'Title', full_name: 'Name (EN)', full_name_am: 'Name (AM)', phone: 'Phone', group_name: 'Group', seats: 'Seats', status: 'Status' };
 async function grid(table, el, cols, opts = {}) {
   const { order = 'created_at', bucket, img } = opts;
   const { data, error } = await db.from(table).select('*').order(order);
@@ -91,13 +103,13 @@ async function grid(table, el, cols, opts = {}) {
   data.forEach(r => {
     const row = document.createElement('div'); row.className = 'row g'; row.style.gridTemplateColumns = template;
     row.innerHTML = (img ? `<img src="${esc(r.url)}">` : '') +
-      cols.map(([k, ty]) => `<input data-k="${k}" type="${ty || 'text'}" placeholder="${LABELS[k] || k}" value="${esc(r[k] ?? '')}">`).join('') +
+      cols.map(([k, ty, d]) => `<input data-k="${k}" type="${ty || 'text'}" placeholder="${LABELS[k] || k}" value="${esc(r[k] ?? d ?? '')}">`).join('') +
       '<span class="act">' + (opts.link ? '<button class="l">Copy link</button>' : '') + '<button class="s">Save</button><button class="d danger">Delete</button></span>';
     $('.s', row).onclick = async () => {
       const o = {}; $$('input', row).forEach(i => (o[i.dataset.k] = i.type === 'number' ? +i.value : i.value));
       const { error } = await db.from(table).update(o).eq('id', r.id); toast(error ? error.message : 'Saved ✓');
     };
-    if (opts.link) $('.l', row).onclick = () => { const u = new URL('index.html', location.href); u.searchParams.set('guest', r.full_name); navigator.clipboard.writeText(u.href); toast('Invitation link copied ✓'); };
+    if (opts.link) $('.l', row).onclick = () => { const u = new URL('index.html', location.href); const g = k => $(`[data-k="${k}"]`, row)?.value; u.searchParams.set('guest', g('full_name')); if (g('full_name_am')) u.searchParams.set('guest_am', g('full_name_am')); navigator.clipboard.writeText(u.href); toast('Invitation link copied ✓'); };
     $('.d', row).onclick = async () => {
       if (!confirm('Delete this item?')) return;
       if (bucket) await db.storage.from(bucket).remove([decodeURIComponent(r.url.split('/' + bucket + '/')[1])]);
@@ -129,17 +141,21 @@ async function uploadMany(input, bucket, makeRow, reload) {
   input.value = ''; reload();
 }
 
-const loadPhotos = () => grid('photos', $('#photoList'), [['caption_en'], ['caption_am'], ['sort_order', 'number']], { order: 'sort_order', bucket: 'photos', img: true });
+const loadPhotos = () => grid('photos', $('#photoList'), [['caption_en'], ['caption_am'], ['focus', 'number', 30], ['sort_order', 'number']], { order: 'sort_order', bucket: 'photos', img: true });
 const loadMusic = () => grid('music_tracks', $('#musicList'), [['title'], ['sort_order', 'number']], { order: 'sort_order', bucket: 'music' });
-const loadGuests = () => grid('guests', $('#guestList'), [['full_name'], ['phone'], ['group_name'], ['seats', 'number'], ['status']], { link: true });
+const loadGuests = () => grid('guests', $('#guestList'), [['full_name'], ['full_name_am'], ['phone'], ['group_name'], ['seats', 'number'], ['status']], { link: true });
 
 const photoRow = url => ({ url }); photoRow.table = 'photos';
 const musicRow = (url, f) => ({ url, title: f.name.replace(/\.[^.]+$/, '') }); musicRow.table = 'music_tracks';
 $('#photoFile').onchange = e => uploadMany(e.target, 'photos', photoRow, loadPhotos);
 $('#musicFile').onchange = e => uploadMany(e.target, 'music', musicRow, loadMusic);
-$('#addGuest').onclick = async () => {
-  const full_name = prompt('Guest name?'); if (!full_name) return;
-  const { error } = await db.from('guests').insert({ full_name }); error ? toast(error.message) : loadGuests();
+$('#guestForm').onsubmit = async e => {
+  e.preventDefault(); const f = new FormData(e.target);
+  const full_name_am = f.get('full_name_am').trim(), full_name = f.get('full_name').trim() || full_name_am;
+  if (!full_name) return toast('Enter a guest name');
+  const { error } = await db.from('guests').insert({ full_name, full_name_am: full_name_am || null });
+  if (error) return toast(error.message);
+  e.target.reset(); loadGuests();
 };
 
 // ---- RSVPs ----

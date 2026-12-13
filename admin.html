@@ -19,10 +19,10 @@
 <div class="wrap" id="panel" hidden>
   <p class="eyebrow">Wedding</p><h2>Admin Panel</h2>
   <nav><button data-tab="t-details">Details</button><button data-tab="t-photos">Photos</button><button data-tab="t-music">Music</button><button data-tab="t-guests">Guests</button><button data-tab="t-rsvps">RSVPs</button><button id="logout" class="danger">Log out</button></nav>
-  <div class="tab" id="t-details"><div class="row"><label>Groom photo<input id="pf1" type="file" accept="image/*"></label><img id="pi1" alt=""><label>Bride photo<input id="pf2" type="file" accept="image/*"></label><img id="pi2" alt=""></div><form id="sf"></form></div>
+  <div class="tab" id="t-details"><div id="portraits" class="portraits"></div><form id="sf"></form></div>
   <div class="tab" id="t-photos" hidden><input id="photoFile" type="file" accept="image/*" multiple><div id="photoList"></div></div>
   <div class="tab" id="t-music" hidden><input id="musicFile" type="file" accept="audio/*" multiple><div id="musicList"></div></div>
-  <div class="tab" id="t-guests" hidden><button id="addGuest" class="btn">+ Add guest</button><div id="guestList"></div></div>
+  <div class="tab" id="t-guests" hidden><form id="guestForm" class="inline-form"><label>Guest name (EN)<input name="full_name"></label><label>Guest name (AM)<input name="full_name_am"></label><button class="btn">+ Add guest</button></form><div id="guestList"></div></div>
   <div class="tab" id="t-rsvps" hidden><p id="sum"></p><button id="csv" class="btn">Export CSV</button><div id="rsvpList" style="overflow-x:auto"></div></div>
 </div>
 <div id="toast" hidden></div>
