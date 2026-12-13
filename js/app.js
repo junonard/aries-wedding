@@ -1,21 +1,22 @@
 let S = {}, photos = [], tracks = [], idx = 0;
 const GUEST = new URLSearchParams(location.search).get('guest');
+const tx = k => (lang === 'am' && S[k + '_am']) || S[k] || '';  // translated field with fallback
 const pick = k => S[k + '_' + lang] || S[k + '_en'] || '';
 const nameHtml = n => { const [a, ...r] = (n || '').trim().split(/\s+/); return `<b>${esc(a || '')}</b><small>${esc(r.join(' '))}</small>`; };
 
 function render() {
-  $$('.n1').forEach(e => (e.innerHTML = nameHtml(S.couple_name_1)));
-  $$('.n2').forEach(e => (e.innerHTML = nameHtml(S.couple_name_2)));
-  $$('[data-f]').forEach(e => (e.textContent = S[e.dataset.f] || ''));
+  $$('.n1').forEach(e => (e.innerHTML = nameHtml(tx('couple_name_1'))));
+  $$('.n2').forEach(e => (e.innerHTML = nameHtml(tx('couple_name_2'))));
+  $$('[data-f]').forEach(e => (e.textContent = tx(e.dataset.f)));
   $$('[data-l]').forEach(e => (e.textContent = pick(e.dataset.l)));
   $('#guestName').textContent = GUEST || t('guest');
   const d = S.wedding_date && new Date(S.wedding_date);
-  $$('.date').forEach(e => (e.textContent = d ? d.toLocaleString(lang === 'am' ? 'am-ET' : 'en-US', { dateStyle: 'full', timeStyle: 'short' }) : ''));
+  $$('.date').forEach(e => (e.textContent = S['date_text_' + lang] || (d ? d.toLocaleString(lang === 'am' ? 'am-ET' : 'en-US', { dateStyle: 'full', timeStyle: 'short' }) : '')));
   $('#story').hidden = !pick('story'); $('#scripture').hidden = !pick('scripture');
   $('#map').href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent((S.venue_name || '') + ' ' + (S.venue_address || ''));
   const sch = S['schedule_' + lang]?.length ? S['schedule_' + lang] : S.schedule_en || [];
-  $('#tl').innerHTML = sch.map(e => `<li class="reveal"><time>${esc(e.time)}</time><div><h3>${esc(e.title)}</h3><p>${esc(e.desc || '')}</p></div></li>`).join('');
-  $('#rail').innerHTML = photos.map(p => `<figure class="card"><img loading="lazy" src="${esc(p.url)}" alt=""><figcaption>${esc(p['caption_' + lang] || p.caption_en || '')}</figcaption></figure>`).join('');
+  $('#tl').innerHTML = sch.map(e => { const ti = e.title || e.time || '', tm = e.title ? e.time : ''; return `<li class="reveal"><time>${esc(tm)}</time><div><h3>${esc(ti)}</h3><p>${esc(e.desc)}</p></div></li>`; }).join('');
+  $('#rail').innerHTML = photos.map(p => `<figure class="card"><img loading="lazy" decoding="async" src="${esc(p.url)}" alt=""><figcaption>${esc(p['caption_' + lang] || p.caption_en || '')}</figcaption></figure>`).join('');
   $('#gallery').hidden = !photos.length;
   $('#heroImg').style.backgroundImage = photos[0] ? `url("${photos[0].url}")` : ''; $('#heroImg').hidden = !photos.length;
   [1, 2].forEach(n => { const u = S['couple_photo_' + n]; $('#p' + n).style.backgroundImage = u ? `url("${u}")` : ''; });
@@ -63,7 +64,7 @@ $('#pv').onclick = () => { load(idx - 1); au.play(); };
 $('#open').onclick = () => {
   document.body.classList.remove('lock'); $('#cover').classList.add('gone');
   if (S.music_autoplay && tracks.length) au.play().catch(() => {});
-  setTimeout(() => $('#cover').remove(), 1000);
+  setTimeout(() => ($('#cover').hidden = true), 1000);
 };
 
 // ---- RSVP ----
@@ -82,6 +83,7 @@ $('#rsvpForm').onsubmit = async e => {
     db.from('photos').select('*').order('sort_order'),
     db.from('music_tracks').select('*').order('sort_order')
   ]);
+  [['settings', s], ['photos', p], ['music', m]].forEach(([n, r]) => r.error && console.warn('Supabase', n, r.error.message));
   S = s.data || {}; photos = p.data || []; tracks = m.data || [];
   if (!localStorage.theme) setTheme(THEMES[S.active_theme_index] || THEMES[0]);
   document.title = [S.couple_name_1, S.couple_name_2].filter(Boolean).join(' & ') || document.title;

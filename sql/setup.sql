@@ -9,6 +9,8 @@ create table settings (
   scripture_en text, scripture_am text, scripture_ref text,
   closing_en text, closing_am text,
   couple_photo_1 text, couple_photo_2 text,
+  couple_name_1_am text, couple_name_2_am text, venue_name_am text, venue_address_am text, scripture_ref_am text,
+  date_text_en text, date_text_am text,
   schedule_en jsonb default '[]'::jsonb, schedule_am jsonb default '[]'::jsonb,
   active_theme_index int default 0, music_autoplay boolean default false,
   updated_at timestamptz default now()

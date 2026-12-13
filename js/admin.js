@@ -18,15 +18,19 @@ $('[data-tab]').classList.add('on');
 // ---- Settings (form is generated from this list) ----
 const FIELDS = [  // [column, label, type, fullWidth]  (type 'h' = group heading)
   ['', 'Couple', 'h'],
-  ['couple_name_1', 'Groom name (first name + family name)'], ['couple_name_2', 'Bride name (first name + family name)'],
+  ['couple_name_1', 'Groom name (EN) — first + family name'], ['couple_name_1_am', 'Groom name (AM)'],
+  ['couple_name_2', 'Bride name (EN) — first + family name'], ['couple_name_2_am', 'Bride name (AM)'],
   ['', 'Date & venue', 'h'],
-  ['wedding_date', 'Wedding date & time', 'datetime-local'], ['venue_name', 'Venue name'], ['venue_address', 'Venue address', 'text', 1],
+  ['wedding_date', 'Wedding date & time (used for the countdown)', 'datetime-local', 1],
+  ['date_text_en', 'Date as shown (EN) — optional, replaces the automatic date'], ['date_text_am', 'Date as shown (AM) — optional, e.g. ጥር 23 ቀን 2019 ዓ.ም'],
+  ['venue_name', 'Venue name (EN)'], ['venue_name_am', 'Venue name (AM)'],
+  ['venue_address', 'Venue address (EN)'], ['venue_address_am', 'Venue address (AM)'],
   ['', 'Welcome', 'h'],
   ['hero_title_en', 'Title (EN)'], ['hero_title_am', 'Title (AM)'],
   ['hero_message_en', 'Message (EN)', 'area'], ['hero_message_am', 'Message (AM)', 'area'],
   ['', 'Our story', 'h'], ['story_en', 'Story (EN)', 'area'], ['story_am', 'Story (AM)', 'area'],
   ['', 'Scripture / quote', 'h'],
-  ['scripture_en', 'Scripture (EN)', 'area'], ['scripture_am', 'Scripture (AM)', 'area'], ['scripture_ref', 'Reference (e.g. John 3:16)', 'text', 1],
+  ['scripture_en', 'Scripture (EN)', 'area'], ['scripture_am', 'Scripture (AM)', 'area'], ['scripture_ref', 'Reference (EN) e.g. John 3:16'], ['scripture_ref_am', 'Reference (AM)'],
   ['', 'Closing message', 'h'], ['closing_en', 'Closing (EN)', 'area'], ['closing_am', 'Closing (AM)', 'area'],
   ['', 'Program', 'h'],
   ['schedule_en', 'Program (EN) — one per line: time | title | description', 'area'], ['schedule_am', 'Program (AM) — one per line: time | title | description', 'area'],
@@ -34,13 +38,13 @@ const FIELDS = [  // [column, label, type, fullWidth]  (type 'h' = group heading
 ];
 const sf = $('#sf');
 sf.innerHTML = FIELDS.map(([n, l, ty, w]) => ty === 'h' ? `<h3 class="grp">${l}</h3>` : `<label${w ? ' class="wide"' : ''}>${l}` + (
-  ty === 'area' ? `<textarea name="${n}" rows="${n.startsWith('schedule') ? 6 : 3}"></textarea>` :
+  ty === 'area' ? `<textarea name="${n}" rows="${n.startsWith('schedule') ? 6 : 3}"${n.startsWith('schedule') ? ' placeholder="4:00 PM | Ceremony | Church of St. George"' : ''}></textarea>` :
   ty === 'theme' ? `<select name="${n}">${THEMES.map((x, i) => `<option value="${i}">${x}</option>`).join('')}</select>` :
   `<input name="${n}" type="${ty || 'text'}">`) + '</label>').join('') + '<button class="btn">Save details</button>';
 
 const SCH = ['schedule_en', 'schedule_am'];
 const toLines = a => (a || []).map(x => [x.time, x.title, x.desc || ''].join(' | ')).join('\n');
-const fromLines = s => s.split('\n').filter(l => l.trim()).map(l => { const [time, title, desc] = l.split('|').map(x => x.trim()); return { time, title, desc: desc || '' }; });
+const fromLines = s => s.split('\n').filter(l => l.trim()).map(l => { const p = l.split('|').map(x => x.trim()); return p.length === 1 ? { time: '', title: p[0], desc: '' } : { time: p[0], title: p[1] || '', desc: p[2] || '' }; });
 
 async function loadSettings() {
   const { data } = await db.from('settings').select('*').eq('id', 1).single();
@@ -96,9 +100,19 @@ async function grid(table, el, cols, opts = {}) {
     el.append(row);
   });
 }
-async function upload(bucket, file) {
+// Photos are resized (max 1800px, JPEG) before upload so the invitation loads fast
+async function shrink(file, max = 1800) {
+  if (!file.type.startsWith('image/') || /svg|gif/.test(file.type)) return file;
+  const bmp = await createImageBitmap(file), k = Math.min(1, max / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.82));
+  return blob && blob.size < file.size ? new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }) : file;
+}
+async function upload(bucket, original) {
+  const file = await shrink(original);
   const path = Date.now() + '-' + file.name.replace(/[^\w.-]/g, '_');
-  const { error } = await db.storage.from(bucket).upload(path, file);
+  const { error } = await db.storage.from(bucket).upload(path, file, { cacheControl: '31536000' });
   if (error) throw error;
   return db.storage.from(bucket).getPublicUrl(path).data.publicUrl;
 }

@@ -8,6 +8,7 @@
 html.snap{scroll-snap-type:y mandatory;overscroll-behavior-y:none}
 body{font:300 1.1rem/1.7 var(--sans);background:var(--bg);color:var(--tx);transition:background .6s,color .6s}
 body.lock{overflow:hidden}
+.tl,.text{scrollbar-width:thin;scrollbar-color:var(--ac) transparent}
 h1,h2,h3{font-family:var(--serif);font-weight:300}
 h2{font-size:clamp(1.8rem,min(6vw,7vh),3rem);font-style:italic;margin-bottom:.5rem}
 .eyebrow{font:500 .72rem var(--sans);letter-spacing:.35em;text-transform:uppercase;color:var(--ac)}

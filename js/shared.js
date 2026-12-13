@@ -15,7 +15,7 @@ const UI = {
 };
 let lang = localStorage.lang || 'en';
 const t = k => UI[lang][k] || k;
-const esc = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
 function setTheme(n) {
   document.documentElement.dataset.theme = n; localStorage.theme = n;
