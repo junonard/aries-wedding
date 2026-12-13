@@ -77,16 +77,22 @@ sf.onsubmit = async e => {
 }));
 
 // ---- Reusable editable list: used for photos, music and guests ----
+const LABELS = { caption_en: 'Caption (EN)', caption_am: 'Caption (AM)', sort_order: 'Order', title: 'Title', full_name: 'Full name', phone: 'Phone', group_name: 'Group', seats: 'Seats', status: 'Status' };
 async function grid(table, el, cols, opts = {}) {
   const { order = 'created_at', bucket, img } = opts;
   const { data, error } = await db.from(table).select('*').order(order);
   if (error) return (el.textContent = error.message);
   el.innerHTML = '';
+  const template = `${img ? '54px ' : ''}repeat(${cols.length}, minmax(0, 1fr)) auto`;
+  const head = document.createElement('div'); head.className = 'row g head'; head.style.gridTemplateColumns = template;
+  head.innerHTML = (img ? '<span></span>' : '') + cols.map(([k]) => `<span>${LABELS[k] || k}</span>`).join('') +
+    '<span class="act">' + (opts.link ? '<button>Copy link</button>' : '') + '<button>Save</button><button>Delete</button></span>';
+  if (data.length) el.append(head);
   data.forEach(r => {
-    const row = document.createElement('div'); row.className = 'row';
+    const row = document.createElement('div'); row.className = 'row g'; row.style.gridTemplateColumns = template;
     row.innerHTML = (img ? `<img src="${esc(r.url)}">` : '') +
-      cols.map(([k, ty]) => `<input data-k="${k}" type="${ty || 'text'}" placeholder="${k}" value="${esc(r[k] ?? '')}">`).join('') +
-      (opts.link ? '<button class="l">Copy link</button>' : '') + '<button class="s">Save</button><button class="d danger">Delete</button>';
+      cols.map(([k, ty]) => `<input data-k="${k}" type="${ty || 'text'}" placeholder="${LABELS[k] || k}" value="${esc(r[k] ?? '')}">`).join('') +
+      '<span class="act">' + (opts.link ? '<button class="l">Copy link</button>' : '') + '<button class="s">Save</button><button class="d danger">Delete</button></span>';
     $('.s', row).onclick = async () => {
       const o = {}; $$('input', row).forEach(i => (o[i.dataset.k] = i.type === 'number' ? +i.value : i.value));
       const { error } = await db.from(table).update(o).eq('id', r.id); toast(error ? error.message : 'Saved ✓');

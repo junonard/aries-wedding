@@ -125,3 +125,10 @@ table{width:100%;border-collapse:collapse;font-size:.95rem}td,th{border-bottom:1
 input[type=checkbox]{width:auto;align-self:flex-start}
 .wrap nav button.on{background:var(--ac);color:var(--bg)}
 @media(max-width:640px){#sf{grid-template-columns:1fr}.login form{padding:2.2rem 1.4rem}}
+/* admin list headers */
+.row.g{display:grid;gap:.5rem;align-items:center}
+.row.g input{min-width:0;width:100%}
+.act{display:flex;gap:.4rem}
+.row.head{font:500 .68rem var(--sans);letter-spacing:.15em;text-transform:uppercase;color:var(--ac);margin:.8rem 0 0}
+.row.head .act{visibility:hidden}
+@media(max-width:700px){.row.g{grid-template-columns:1fr!important}.row.head{display:none}}
