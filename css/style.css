@@ -103,14 +103,14 @@ table{width:100%;border-collapse:collapse;font-size:.95rem}td,th{border-bottom:1
 /* couple */
 .duo{display:flex;gap:clamp(1rem,4vw,3.5rem);align-items:center;justify-content:center;width:100%}
 .person{text-align:center}
-.pic{--h:min(50vh,440px);height:var(--h);width:calc(var(--h) * .75);margin-inline:auto;border-radius:999px 999px 14px 14px;background:var(--bg) center/cover;border:1px solid var(--line);outline:1px solid var(--line);outline-offset:8px;transition:.6s}
+.pic{--h:min(58vh,540px);position:relative;overflow:hidden;animation:bob 6s ease-in-out infinite,breathe 4s ease-in-out infinite;height:var(--h);width:calc(var(--h) * .75);margin-inline:auto;border-radius:999px 999px 14px 14px;background:var(--bg) center/cover;border:1px solid var(--line);outline:1px solid var(--line);outline-offset:8px;transition:.6s}
 .person:hover .pic{transform:translateY(-8px)}
-.cap{margin-top:1.2rem}
+.cap{margin-top:.8rem}
 .cap .role{display:block;font:500 .7rem var(--sans);letter-spacing:.3em;text-transform:uppercase;color:var(--ac)}
-.cap b{display:block;font:italic 300 clamp(1.6rem,4.6vw,2.8rem)/1.1 var(--serif)}
+.cap b{display:block;font:italic 300 clamp(1.5rem,min(4.6vw,4vh),2.6rem)/1.1 var(--serif)}
 .cap small{font:400 .7rem var(--sans);letter-spacing:.4em;text-transform:uppercase;color:var(--mut)}
 .amp{font:2.6rem 'Pinyon Script',var(--serif);color:var(--ac)}
-@media(max-width:600px){.pic{--h:min(32vh,50vw);outline:0}}
+@media(max-width:600px){.pic{--h:min(36vh,50vw);outline:0;animation:bob 6s ease-in-out infinite}}
 /* short screens (laptops with toolbars) */
 @media(max-height:700px){section{padding-top:3.4rem;padding-bottom:4rem}.hero-in .lead{-webkit-line-clamp:2}.count{margin-top:0}.count div{padding:.4rem 0}}
 /* admin login + details form */
@@ -192,3 +192,30 @@ section h2:not(.sub)::after{content:"";display:block;width:56px;height:1px;backg
 details.imp{margin:.8rem 0}details.imp summary{cursor:pointer;color:var(--ac)}details.imp textarea{width:100%;margin:.6rem 0}
 #sf .btn{position:sticky;bottom:1rem;justify-self:start;z-index:5}
 .tab{animation:rise .5s both}
+/* hide the page scrollbar on the invitation (progress bar + dots replace it) */
+html.snap{scrollbar-width:none}html.snap::-webkit-scrollbar{display:none}
+/* couple cards: entrance + motion */
+#couple{padding-top:3.4rem;padding-bottom:3rem}
+.pic::before{content:"";position:absolute;inset:0;background:inherit;background-size:cover;transform:scale(1.3);transition:transform 2.2s cubic-bezier(.2,.8,.2,1)}
+.person.in .pic::before{transform:scale(1)}
+.person:hover .pic::before{transform:scale(1.08);transition-duration:1.4s}
+.pic::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,#ffffff45 50%,transparent 65%);transform:translateX(-130%);transition:transform 1.1s}
+.person:hover .pic::after{transform:translateX(130%)}
+.person.reveal:first-child{transform:translateX(-70px)}
+.person.reveal:last-child{transform:translateX(70px)}
+.person.reveal.in{transform:none}
+.person:last-child .pic{animation-delay:-3s,-2s}
+.cap{opacity:0;transform:translateY(14px);transition:1s .7s}.person.in .cap{opacity:1;transform:none}
+.amp{animation:pulse 3.2s ease-in-out infinite}
+@keyframes bob{50%{translate:0 -8px}}
+@keyframes breathe{50%{outline-offset:14px;outline-color:var(--ac)}}
+@keyframes pulse{50%{transform:scale(1.25)}}
+/* admin buttons: smooth hover, press and focus states */
+.wrap button,.wrap .btn,.login .btn,.navlink{transition:background .3s,color .3s,border-color .3s,box-shadow .3s,transform .2s,letter-spacing .3s}
+.wrap button:not(.btn):hover{background:var(--ac);color:var(--bg)}
+.wrap button.danger:hover,.row .d:hover{background:#c0392b!important;border-color:#c0392b!important;color:#fff!important}
+.wrap .btn:hover,.login .btn:hover{background:color-mix(in srgb,var(--ac) 82%,#fff);transform:translateY(-2px)}
+.wrap button:active,.login .btn:active{transform:scale(.96)}
+.wrap button:focus-visible,.login .btn:focus-visible,.navlink:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+input[type=file]::file-selector-button{font:500 .72rem var(--sans);letter-spacing:.12em;text-transform:uppercase;background:none;color:var(--ac);border:1px solid var(--ac);padding:.5rem 1rem;margin-right:.8rem;cursor:pointer;transition:.3s}
+input[type=file]::file-selector-button:hover{background:var(--ac);color:var(--bg)}
