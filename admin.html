@@ -18,12 +18,17 @@
 
 <div class="wrap" id="panel" hidden>
   <p class="eyebrow">Wedding</p><h2>Admin Panel</h2>
-  <nav><button data-tab="t-details">Details</button><button data-tab="t-photos">Photos</button><button data-tab="t-music">Music</button><button data-tab="t-guests">Guests</button><button data-tab="t-rsvps">RSVPs</button><button id="logout" class="danger">Log out</button></nav>
-  <div class="tab" id="t-details"><div id="portraits" class="portraits"></div><form id="sf"></form></div>
+  <nav><button data-tab="t-home">Overview</button><button data-tab="t-details">Details</button><button data-tab="t-photos">Photos</button><button data-tab="t-music">Music</button><button data-tab="t-guests">Guests</button><button data-tab="t-rsvps">RSVPs</button><a class="navlink" href="index.html" target="_blank">View invitation ↗</a><button id="logout" class="danger">Log out</button></nav>
+  <div class="tab" id="t-home"><div id="stats" class="stats"></div><div id="pending"></div><div class="row"><button id="copyGeneral" class="btn">Copy general invitation link</button></div></div>
+  <div class="tab" id="t-details" hidden><div id="portraits" class="portraits"></div><form id="sf"></form></div>
   <div class="tab" id="t-photos" hidden><h3 class="grp">Hero slideshow photos</h3><input id="heroFile" type="file" accept="image/*" multiple><div id="heroList"></div><h3 class="grp">Gallery photos</h3><input id="photoFile" type="file" accept="image/*" multiple><div id="photoList"></div></div>
   <div class="tab" id="t-music" hidden><input id="musicFile" type="file" accept="audio/*" multiple><div id="musicList"></div></div>
-  <div class="tab" id="t-guests" hidden><form id="guestForm" class="inline-form"><label>Guest name (EN)<input name="full_name"></label><label>Guest name (AM)<input name="full_name_am"></label><button class="btn">+ Add guest</button></form><div id="guestList"></div></div>
-  <div class="tab" id="t-rsvps" hidden><p id="sum"></p><button id="csv" class="btn">Export CSV</button><div id="rsvpList" style="overflow-x:auto"></div></div>
+  <div class="tab" id="t-guests" hidden><form id="guestForm" class="inline-form"><label>Guest name (EN)<input name="full_name"></label><label>Guest name (AM)<input name="full_name_am"></label><button class="btn">+ Add guest</button></form>
+    <div class="row tools"><input id="gq" placeholder="Search guests…"><span id="gCount"></span><button id="gExport">Export CSV</button></div>
+    <details class="imp"><summary>Import many guests at once</summary><textarea id="bulk" rows="5" placeholder="One guest per line:&#10;English name | Amharic name | phone"></textarea><button id="bulkBtn" class="btn">Import</button></details>
+    <div id="guestList"></div></div>
+  <div class="tab" id="t-rsvps" hidden><p id="sum"></p><div class="inline-form"><label>Search<input id="rq"></label><label>Show<select id="rf"><option value="">All replies</option><option value="yes">Attending</option><option value="maybe">Maybe</option><option value="no">Declined</option></select></label><button id="csv" class="btn">Export CSV</button></div>
+  <div id="rsvpList" style="overflow-x:auto"></div></div>
 </div>
 <div id="toast" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>

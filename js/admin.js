@@ -4,7 +4,7 @@ const toast = m => { const e = $('#toast'); e.textContent = m; e.hidden = false;
 async function boot() {
   const { data } = await db.auth.getSession();
   $('#loginPage').hidden = !!data.session; $('#panel').hidden = !data.session;
-  if (data.session) { loadSettings(); loadPhotos(); loadMusic(); loadGuests(); loadRsvps(); }
+  if (data.session) { loadStats(); loadSettings(); loadPhotos(); loadMusic(); loadGuests(); loadRsvps(); }
 }
 $('#login').onsubmit = async e => {
   e.preventDefault(); const f = new FormData(e.target);
@@ -12,7 +12,7 @@ $('#login').onsubmit = async e => {
   error ? toast(error.message) : boot();
 };
 $('#logout').onclick = async () => { await db.auth.signOut(); boot(); };
-$$('[data-tab]').forEach(b => (b.onclick = () => { $$('.tab').forEach(e => (e.hidden = e.id !== b.dataset.tab)); $$('[data-tab]').forEach(x => x.classList.toggle('on', x === b)); }));
+$$('[data-tab]').forEach(b => (b.onclick = () => { $$('.tab').forEach(e => (e.hidden = e.id !== b.dataset.tab)); $$('[data-tab]').forEach(x => x.classList.toggle('on', x === b)); ({ 't-home': loadStats, 't-rsvps': loadRsvps }[b.dataset.tab] || (() => {}))(); }));
 $('[data-tab]').classList.add('on');
 
 // ---- Settings (form is generated from this list) ----
@@ -56,6 +56,10 @@ async function loadSettings() {
     el.type === 'checkbox' ? (el.checked = !!v) : (el.value = v ?? '');
   }
 }
+let dirty = false;   // warn before leaving with unsaved details; Ctrl+S saves
+sf.addEventListener('input', () => (dirty = true));
+addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); });
+addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 's' && !$('#t-details').hidden) { e.preventDefault(); sf.requestSubmit(); } });
 sf.onsubmit = async e => {
   e.preventDefault(); const o = { updated_at: new Date().toISOString() };
   for (const el of sf.elements) {
@@ -66,6 +70,7 @@ sf.onsubmit = async e => {
     o[el.name] = v;
   }
   const { error } = await db.from('settings').update(o).eq('id', 1);
+  if (!error) dirty = false;
   toast(error ? error.message : 'Saved ✓');
 };
 
@@ -147,7 +152,22 @@ const loadPhotos = () => {
   grid('photos', $('#photoList'), [['caption_en'], ['caption_am'], ['focus', 'number', 30], ['sort_order', 'number']], { order: 'sort_order', bucket: 'photos', img: true, filter: ['section', 'gallery'] });
 };
 const loadMusic = () => grid('music_tracks', $('#musicList'), [['title'], ['sort_order', 'number']], { order: 'sort_order', bucket: 'music' });
-const loadGuests = () => grid('guests', $('#guestList'), [['full_name'], ['full_name_am'], ['phone'], ['group_name'], ['seats', 'number'], ['status']], { link: true });
+const loadGuests = async () => {
+  await grid('guests', $('#guestList'), [['full_name'], ['full_name_am'], ['phone'], ['group_name'], ['seats', 'number'], ['status']], { link: true });
+  filterGuests();
+  const r = await db.from('guests').select('seats'), d = r.data || [];
+  $('#gCount').textContent = `${d.length} guests · ${d.reduce((n, g) => n + (g.seats || 1), 0)} seats`;
+};
+const filterGuests = () => { const q = $('#gq').value.toLowerCase(); $$('#guestList .row:not(.head)').forEach(r => (r.hidden = !$$('input', r).map(i => i.value).join(' ').toLowerCase().includes(q))); };
+$('#gq').oninput = filterGuests;
+$('#gExport').onclick = async () => { const r = await db.from('guests').select('*').order('created_at'); dl('guests.csv', ['name_en', 'name_am', 'phone', 'group', 'seats', 'status'], (r.data || []).map(g => [g.full_name, g.full_name_am, g.phone, g.group_name, g.seats, g.status])); };
+$('#bulkBtn').onclick = async () => {
+  const rows = $('#bulk').value.split('\n').map(l => l.split('|').map(x => x.trim())).filter(p => p[0] || p[1]).map(p => ({ full_name: p[0] || p[1], full_name_am: p[1] || null, phone: p[2] || null }));
+  if (!rows.length) return toast('Nothing to import');
+  const { error } = await db.from('guests').insert(rows);
+  if (error) return toast(error.message);
+  $('#bulk').value = ''; toast(`${rows.length} guests imported ✓`); loadGuests();
+};
 
 const photoRow = url => ({ url }); photoRow.table = 'photos';
 const musicRow = (url, f) => ({ url, title: f.name.replace(/\.[^.]+$/, '') }); musicRow.table = 'music_tracks';
@@ -164,20 +184,43 @@ $('#guestForm').onsubmit = async e => {
   e.target.reset(); loadGuests();
 };
 
+// ---- CSV download (BOM so Excel shows Amharic correctly) ----
+function dl(name, head, rows) {
+  const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const csv = '\ufeff' + [head.join(','), ...rows.map(r => r.map(q).join(','))].join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = name; a.click();
+}
+
 // ---- RSVPs ----
 let rsvps = [];
-async function loadRsvps() {
-  ({ data: rsvps } = await db.from('rsvps').select('*').order('created_at', { ascending: false }));
+const ATT = { yes: 'Attending', maybe: 'Maybe', no: 'Declined' };
+async function loadRsvps() { const r = await db.from('rsvps').select('*').order('created_at', { ascending: false }); rsvps = r.data || []; drawRsvps(); }
+function drawRsvps() {
   const n = a => rsvps.filter(r => r.attending === a).reduce((s, r) => s + r.number_of_guests, 0);
-  $('#sum').textContent = `Attending: ${n('yes')} guests · Maybe: ${n('maybe')} · Declined: ${rsvps.filter(r => r.attending === 'no').length} replies`;
+  $('#sum').textContent = `Attending: ${n('yes')} people · Maybe: ${n('maybe')} · Declined: ${rsvps.filter(r => r.attending === 'no').length} replies`;
+  const q = $('#rq').value.toLowerCase(), f = $('#rf').value;
+  const list = rsvps.filter(r => (!f || r.attending === f) && (r.full_name + ' ' + (r.message || '')).toLowerCase().includes(q));
   $('#rsvpList').innerHTML = '<table><tr><th>Name</th><th>Reply</th><th>Guests</th><th>Message</th><th>Date</th><th></th></tr>' +
-    rsvps.map(r => `<tr><td>${esc(r.full_name)}</td><td>${r.attending}</td><td>${r.number_of_guests}</td><td>${esc(r.message || '')}</td><td>${new Date(r.created_at).toLocaleDateString()}</td><td><button class="danger" data-id="${r.id}">✕</button></td></tr>`).join('') + '</table>';
-  $$('#rsvpList button').forEach(b => (b.onclick = async () => { if (confirm('Delete reply?')) { await db.from('rsvps').delete().eq('id', b.dataset.id); loadRsvps(); } }));
+    list.map(r => `<tr><td>${esc(r.full_name)}</td><td><span class="badge ${r.attending}">${ATT[r.attending]}</span></td><td>${r.number_of_guests}</td><td>${esc(r.message || '')}</td><td>${new Date(r.created_at).toLocaleDateString()}</td><td><button class="danger" data-id="${r.id}">✕</button></td></tr>`).join('') + '</table>';
+  $$('#rsvpList button').forEach(b => (b.onclick = async () => { if (confirm('Delete reply?')) { await db.from('rsvps').delete().eq('id', b.dataset.id); loadRsvps(); loadStats(); } }));
 }
-$('#csv').onclick = () => {
-  const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-  const csv = ['name,reply,guests,message,date', ...rsvps.map(r => [r.full_name, r.attending, r.number_of_guests, r.message, r.created_at].map(q).join(','))].join('\n');
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'rsvps.csv'; a.click();
-};
+$('#rq').oninput = drawRsvps; $('#rf').onchange = drawRsvps;
+$('#csv').onclick = () => dl('rsvps.csv', ['name', 'reply', 'guests', 'message', 'date'], rsvps.map(r => [r.full_name, r.attending, r.number_of_guests, r.message, r.created_at]));
+
+// ---- Overview ----
+async function loadStats() {
+  const [g, r, s] = await Promise.all([db.from('guests').select('*'), db.from('rsvps').select('*'), db.from('settings').select('wedding_date').eq('id', 1).single()]);
+  const guests = g.data || [], rs = r.data || [], d = s.data?.wedding_date;
+  const sum = a => rs.filter(x => x.attending === a).reduce((n, x) => n + x.number_of_guests, 0);
+  const replied = new Set(rs.map(x => x.full_name.trim().toLowerCase()));
+  const pending = guests.filter(x => ![x.full_name, x.full_name_am].some(v => v && replied.has(v.trim().toLowerCase())));
+  const days = d ? Math.max(0, Math.ceil((new Date(d) - Date.now()) / 864e5)) : '—';
+  $('#stats').innerHTML = [[days, 'Days to go'], [guests.length, 'Guests on list'], [rs.length, 'Replies received'], [sum('yes'), 'People attending'], [sum('maybe'), 'Maybe'], [rs.filter(x => x.attending === 'no').length, 'Declined']]
+    .map(([n, l]) => `<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('');
+  $('#pending').innerHTML = guests.length
+    ? `<h3 class="grp">Not replied yet (${pending.length})</h3><div class="chips">${pending.map(x => `<span>${esc(x.full_name)}</span>`).join('') || '<em>Everyone has replied 🎉</em>'}</div>`
+    : '<p class="lead">Add your guests in the Guests tab to see who has not replied yet.</p>';
+}
+$('#copyGeneral').onclick = () => { navigator.clipboard.writeText(new URL('index.html', location.href).href); toast('Link copied ✓'); };
 
 initToolbar(); boot();
