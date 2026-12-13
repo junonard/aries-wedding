@@ -18,7 +18,7 @@ create table settings (
 );
 insert into settings (id) values (1);
 
-create table photos (id uuid primary key default gen_random_uuid(), url text not null, caption_en text, caption_am text, focus int, sort_order int default 0, created_at timestamptz default now());
+create table photos (id uuid primary key default gen_random_uuid(), url text not null, caption_en text, caption_am text, focus int, section text not null default 'gallery', sort_order int default 0, created_at timestamptz default now());
 create table music_tracks (id uuid primary key default gen_random_uuid(), title text not null, url text not null, sort_order int default 0, created_at timestamptz default now());
 create table rsvps (id uuid primary key default gen_random_uuid(), full_name text not null, attending text check (attending in ('yes','no','maybe')) default 'yes', number_of_guests int default 1 check (number_of_guests >= 0), message text, created_at timestamptz default now());
 create table guests (id uuid primary key default gen_random_uuid(), full_name text not null, full_name_am text, phone text, group_name text, seats int default 1, status text default 'invited', created_at timestamptz default now());

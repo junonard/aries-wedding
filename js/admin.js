@@ -70,7 +70,7 @@ sf.onsubmit = async e => {
 };
 
 // ---- Main photos: hero, groom, bride (image + focus point, so faces are not cropped) ----
-const PORTRAITS = [['hero_photo', 'Hero photo'], ['couple_photo_1', 'Groom photo'], ['couple_photo_2', 'Bride photo']];
+const PORTRAITS = [['couple_photo_1', 'Groom photo'], ['couple_photo_2', 'Bride photo']];
 $('#portraits').innerHTML = PORTRAITS.map(([c, l]) => `<div class="pt"><b>${l}</b><img id="pi_${c}" class="pv" alt=""><input id="pf_${c}" type="file" accept="image/*">
   <label>Focus: left ↔ right<input id="px_${c}" type="range" min="0" max="100" value="50"></label>
   <label>Focus: top ↕ bottom<input id="py_${c}" type="range" min="0" max="100" value="30"></label></div>`).join('');
@@ -91,8 +91,9 @@ PORTRAITS.forEach(([c]) => {
 // ---- Reusable editable list: used for photos, music and guests ----
 const LABELS = { caption_en: 'Caption (EN)', caption_am: 'Caption (AM)', sort_order: 'Order', focus: 'Focus %', title: 'Title', full_name: 'Name (EN)', full_name_am: 'Name (AM)', phone: 'Phone', group_name: 'Group', seats: 'Seats', status: 'Status' };
 async function grid(table, el, cols, opts = {}) {
-  const { order = 'created_at', bucket, img } = opts;
-  const { data, error } = await db.from(table).select('*').order(order);
+  const { order = 'created_at', bucket, img, filter } = opts;
+  let q = db.from(table).select('*'); if (filter) q = q.eq(...filter);
+  const { data, error } = await q.order(order);
   if (error) return (el.textContent = error.message);
   el.innerHTML = '';
   const template = `${img ? '54px ' : ''}repeat(${cols.length}, minmax(0, 1fr)) auto`;
@@ -141,13 +142,18 @@ async function uploadMany(input, bucket, makeRow, reload) {
   input.value = ''; reload();
 }
 
-const loadPhotos = () => grid('photos', $('#photoList'), [['caption_en'], ['caption_am'], ['focus', 'number', 30], ['sort_order', 'number']], { order: 'sort_order', bucket: 'photos', img: true });
+const loadPhotos = () => {
+  grid('photos', $('#heroList'), [['focus', 'number', 30], ['sort_order', 'number']], { order: 'sort_order', bucket: 'photos', img: true, filter: ['section', 'hero'] });
+  grid('photos', $('#photoList'), [['caption_en'], ['caption_am'], ['focus', 'number', 30], ['sort_order', 'number']], { order: 'sort_order', bucket: 'photos', img: true, filter: ['section', 'gallery'] });
+};
 const loadMusic = () => grid('music_tracks', $('#musicList'), [['title'], ['sort_order', 'number']], { order: 'sort_order', bucket: 'music' });
 const loadGuests = () => grid('guests', $('#guestList'), [['full_name'], ['full_name_am'], ['phone'], ['group_name'], ['seats', 'number'], ['status']], { link: true });
 
 const photoRow = url => ({ url }); photoRow.table = 'photos';
 const musicRow = (url, f) => ({ url, title: f.name.replace(/\.[^.]+$/, '') }); musicRow.table = 'music_tracks';
 $('#photoFile').onchange = e => uploadMany(e.target, 'photos', photoRow, loadPhotos);
+const heroRow = url => ({ url, section: 'hero' }); heroRow.table = 'photos';
+$('#heroFile').onchange = e => uploadMany(e.target, 'photos', heroRow, loadPhotos);
 $('#musicFile').onchange = e => uploadMany(e.target, 'music', musicRow, loadMusic);
 $('#guestForm').onsubmit = async e => {
   e.preventDefault(); const f = new FormData(e.target);
