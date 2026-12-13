@@ -32,7 +32,7 @@ function tick() {
 function fit() {
   $$('section').forEach(sec => {
     if (sec.hidden) return;
-    const kids = [...sec.children].filter(c => !c.classList.contains('flora')); kids.forEach(c => (c.style.zoom = ''));
+    const kids = [...sec.children].filter(c => getComputedStyle(c).position !== 'absolute'); kids.forEach(c => (c.style.zoom = ''));
     const cs = getComputedStyle(sec), gap = parseFloat(cs.rowGap) || 0;
     const have = sec.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
     const need = kids.reduce((n, c) => n + c.getBoundingClientRect().height, 0) + gap * (kids.length - 1);
@@ -49,7 +49,7 @@ function renderHero() {
   const list = heroPics.map(p => ({ url: p.url, pos: `50% ${p.focus ?? 30}%` }));
   if (!list.length && S.hero_photo) list.push({ url: S.hero_photo, pos: S.hero_photo_pos || '50% 30%' });
   if (!list.length && photos[0]) list.push({ url: photos[0].url, pos: `50% ${photos[0].focus ?? 30}%` });
-  $('#heroImg').hidden = !list.length;
+  $('#heroImg').hidden = !list.length; $('#hero').classList.toggle('has-bg', list.length > 0);
   $('#slides').innerHTML = list.map(x => `<div class="slide" style="background-image:url('${esc(x.url)}');background-position:${esc(x.pos)}"></div>`).join('');
   $('#pager').innerHTML = list.length > 1 ? list.map(() => '<i></i>').join('') : '';
   clearInterval(slideTimer); showSlide(0, false);
