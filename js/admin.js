@@ -1,3 +1,4 @@
+let SET = {};
 const toast = m => { const e = $('#toast'); e.textContent = m; e.hidden = false; setTimeout(() => (e.hidden = true), 2500); };
 
 // ---- Auth & tabs ----
@@ -7,12 +8,15 @@ async function boot() {
   if (data.session) { loadStats(); loadSettings(); loadPhotos(); loadMusic(); loadGuests(); loadRsvps(); }
 }
 $('#login').onsubmit = async e => {
-  e.preventDefault(); const f = new FormData(e.target);
+  e.preventDefault(); const f = new FormData(e.target), b = $('.btn', e.target);
+  b.disabled = true; b.textContent = 'Signing in…';
   const { error } = await db.auth.signInWithPassword({ email: f.get('email'), password: f.get('password') });
-  error ? toast(error.message) : boot();
+  b.disabled = false; b.textContent = 'Log in';
+  if (error) { toast(error.message); e.target.classList.remove('shake'); void e.target.offsetWidth; e.target.classList.add('shake'); } else boot();
 };
+$('#pw').onclick = () => { const i = $('[name=password]'); i.type = i.type === 'password' ? 'text' : 'password'; };
 $('#logout').onclick = async () => { await db.auth.signOut(); boot(); };
-$$('[data-tab]').forEach(b => (b.onclick = () => { $$('.tab').forEach(e => (e.hidden = e.id !== b.dataset.tab)); $$('[data-tab]').forEach(x => x.classList.toggle('on', x === b)); ({ 't-home': loadStats, 't-rsvps': loadRsvps }[b.dataset.tab] || (() => {}))(); }));
+$$('[data-tab]').forEach(b => (b.onclick = () => { $$('.tab').forEach(e => (e.hidden = e.id !== b.dataset.tab)); $$('[data-tab]').forEach(x => x.classList.toggle('on', x === b)); if (b.dataset.tab !== 't-scan' && scanner) $('#scanBtn').click(); ({ 't-home': loadStats, 't-rsvps': loadRsvps, 't-scan': loadScanStats }[b.dataset.tab] || (() => {}))(); }));
 $('[data-tab]').classList.add('on');
 
 // ---- Settings (form is generated from this list) ----
@@ -34,12 +38,12 @@ const FIELDS = [  // [column, label, type, fullWidth]  (type 'h' = group heading
   ['', 'Closing message', 'h'], ['closing_en', 'Closing (EN)', 'area'], ['closing_am', 'Closing (AM)', 'area'],
   ['', 'Program', 'h'],
   ['schedule_en', 'Program (EN) — one per line: time | title | description', 'area'], ['schedule_am', 'Program (AM) — one per line: time | title | description', 'area'],
-  ['', 'Display', 'h'], ['active_theme_index', 'Default theme', 'theme'], ['music_autoplay', 'Start music when the invitation is opened', 'checkbox']
+  ['', 'Display', 'h'], ['default_font', 'Default font style (guests can switch it)', 'font'], ['accent_color', 'Accent colour', 'color'], ['music_autoplay', 'Start music when the invitation is opened', 'checkbox']
 ];
 const sf = $('#sf');
 sf.innerHTML = FIELDS.map(([n, l, ty, w]) => ty === 'h' ? `<h3 class="grp">${l}</h3>` : `<label${w ? ' class="wide"' : ''}>${l}` + (
   ty === 'area' ? `<textarea name="${n}" rows="${n.startsWith('schedule') ? 6 : 3}"${n.startsWith('schedule') ? ' placeholder="4:00 PM | Ceremony | Church of St. George"' : ''}></textarea>` :
-  ty === 'theme' ? `<select name="${n}">${THEMES.map((x, i) => `<option value="${i}">${x}</option>`).join('')}</select>` :
+  ty === 'font' ? `<select name="${n}">${Object.entries(FONTS).map(([k, f]) => `<option value="${k}">${f.label}</option>`).join('')}</select>` :
   `<input name="${n}" type="${ty || 'text'}">`) + '</label>').join('') + '<button class="btn">Save details</button>';
 
 const SCH = ['schedule_en', 'schedule_am'];
@@ -48,12 +52,13 @@ const fromLines = s => s.split('\n').filter(l => l.trim()).map(l => { const p = 
 
 async function loadSettings() {
   const { data } = await db.from('settings').select('*').eq('id', 1).single();
+  SET = data || {};
   PORTRAITS.forEach(([c]) => { $('#pi_' + c).src = data[c] || ''; const [x, y] = (data[c + '_pos'] || '50% 30%').match(/\d+/g); $('#px_' + c).value = x; $('#py_' + c).value = y; setPos(c); });
   for (const el of sf.elements) {
     if (!el.name) continue; let v = data[el.name];
     if (SCH.includes(el.name)) v = toLines(v);
     else if (el.name === 'wedding_date' && v) { const d = new Date(v); v = new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); }
-    el.type === 'checkbox' ? (el.checked = !!v) : (el.value = v ?? '');
+    el.type === 'checkbox' ? (el.checked = !!v) : (el.value = v ?? (el.type === 'color' ? '#d9b56a' : ''));
   }
 }
 let dirty = false;   // warn before leaving with unsaved details; Ctrl+S saves
@@ -75,7 +80,7 @@ sf.onsubmit = async e => {
 };
 
 // ---- Main photos: hero, groom, bride (image + focus point, so faces are not cropped) ----
-const PORTRAITS = [['couple_photo_1', 'Groom photo'], ['couple_photo_2', 'Bride photo']];
+const PORTRAITS = [['cover_photo', 'Intro page background'], ['couple_photo_1', 'Groom photo'], ['couple_photo_2', 'Bride photo']];
 $('#portraits').innerHTML = PORTRAITS.map(([c, l]) => `<div class="pt"><b>${l}</b><img id="pi_${c}" class="pv" alt=""><input id="pf_${c}" type="file" accept="image/*">
   <label>Focus: left ↔ right<input id="px_${c}" type="range" min="0" max="100" value="50"></label>
   <label>Focus: top ↕ bottom<input id="py_${c}" type="range" min="0" max="100" value="30"></label></div>`).join('');
@@ -104,18 +109,19 @@ async function grid(table, el, cols, opts = {}) {
   const template = `${img ? '54px ' : ''}repeat(${cols.length}, minmax(0, 1fr)) auto`;
   const head = document.createElement('div'); head.className = 'row g head'; head.style.gridTemplateColumns = template;
   head.innerHTML = (img ? '<span></span>' : '') + cols.map(([k]) => `<span>${LABELS[k] || k}</span>`).join('') +
-    '<span class="act">' + (opts.link ? '<button>Copy link</button>' : '') + '<button>Save</button><button>Delete</button></span>';
+    '<span class="act">' + (opts.link ? '<button>Link</button><button>QR</button>' : '') + '<button>Save</button><button>Delete</button></span>';
   if (data.length) el.append(head);
   data.forEach(r => {
     const row = document.createElement('div'); row.className = 'row g'; row.style.gridTemplateColumns = template;
     row.innerHTML = (img ? `<img src="${esc(r.url)}">` : '') +
       cols.map(([k, ty, d]) => `<input data-k="${k}" type="${ty || 'text'}" placeholder="${LABELS[k] || k}" value="${esc(r[k] ?? d ?? '')}">`).join('') +
-      '<span class="act">' + (opts.link ? '<button class="l">Copy link</button>' : '') + '<button class="s">Save</button><button class="d danger">Delete</button></span>';
+      '<span class="act">' + (opts.link ? '<button class="l">Link</button><button class="qr">QR</button>' : '') + '<button class="s">Save</button><button class="d danger">Delete</button></span>';
     $('.s', row).onclick = async () => {
       const o = {}; $$('input', row).forEach(i => (o[i.dataset.k] = i.type === 'number' ? +i.value : i.value));
       const { error } = await db.from(table).update(o).eq('id', r.id); toast(error ? error.message : 'Saved ✓');
     };
-    if (opts.link) $('.l', row).onclick = () => { const u = new URL('index.html', location.href); const g = k => $(`[data-k="${k}"]`, row)?.value; u.searchParams.set('guest', g('full_name')); if (g('full_name_am')) u.searchParams.set('guest_am', g('full_name_am')); navigator.clipboard.writeText(u.href); toast('Invitation link copied ✓'); };
+    if (opts.link) $('.l', row).onclick = () => { const u = new URL('index.html', location.href); const g = k => $(`[data-k="${k}"]`, row)?.value; u.searchParams.set('guest', g('full_name')); if (g('full_name_am')) u.searchParams.set('guest_am', g('full_name_am')); u.searchParams.set('id', r.id); u.searchParams.set('seats', g('seats') || 1); navigator.clipboard.writeText(u.href); toast('Invitation link copied ✓'); };
+    if (opts.link) $('.qr', row).onclick = () => { const v = k => $(`[data-k="${k}"]`, row)?.value; openQr({ id: r.id, full_name: v('full_name'), full_name_am: v('full_name_am'), seats: +v('seats') || 1 }); };
     $('.d', row).onclick = async () => {
       if (!confirm('Delete this item?')) return;
       if (bucket) await db.storage.from(bucket).remove([decodeURIComponent(r.url.split('/' + bucket + '/')[1])]);
@@ -222,5 +228,51 @@ async function loadStats() {
     : '<p class="lead">Add your guests in the Guests tab to see who has not replied yet.</p>';
 }
 $('#copyGeneral').onclick = () => { navigator.clipboard.writeText(new URL('index.html', location.href).href); toast('Link copied ✓'); };
+
+// ---- Guest QR passes ----
+function guestUrl(g) { const u = new URL('index.html', location.href); u.searchParams.set('guest', g.full_name); if (g.full_name_am) u.searchParams.set('guest_am', g.full_name_am); u.searchParams.set('id', g.id); u.searchParams.set('seats', g.seats || 1); return u.href; }
+const passOf = g => passCanvas({ name: g.full_name_am && g.full_name_am !== g.full_name ? g.full_name + ' · ' + g.full_name_am : g.full_name, seats: g.seats || 1, title: [SET.couple_name_1, SET.couple_name_2].filter(Boolean).join(' & '), sub: SET.venue_name || '', id: g.id });
+let qrGuest = null;
+async function openQr(g) { qrGuest = g; await document.fonts?.ready; $('#qrHold').replaceChildren(passOf(g)); $('#qrModal').hidden = false; }
+$('#qrDl').onclick = () => { const a = document.createElement('a'); a.href = $('#qrHold canvas').toDataURL('image/png'); a.download = 'pass-' + (qrGuest.full_name || 'guest').replace(/\W+/g, '_') + '.png'; a.click(); };
+$('#qrCopy').onclick = () => { navigator.clipboard.writeText(guestUrl(qrGuest)); toast('Invitation link copied ✓'); };
+$('#qrClose').onclick = () => ($('#qrModal').hidden = true);
+$('#qrModal').onclick = e => { if (e.target.id === 'qrModal') $('#qrModal').hidden = true; };
+$('#printAll').onclick = async () => {
+  const r = await db.from('guests').select('*').order('created_at'), list = r.data || []; if (!list.length) return toast('No guests yet');
+  await document.fonts?.ready;
+  $('#printArea').innerHTML = list.map(g => `<div class="pcard"><img alt="" src="${passOf(g).toDataURL('image/png')}"></div>`).join('');
+  setTimeout(() => print(), 300);
+};
+
+// ---- Check-in scanner (entrance / dinner) ----
+let scanner = null, lastScan = '', lastAt = 0;
+$('#scanBtn').onclick = async () => {
+  if (scanner) { await scanner.stop().catch(() => {}); scanner = null; $('#scanBtn').textContent = 'Start camera'; return; }
+  scanner = new Html5Qrcode('reader');
+  try { await scanner.start({ facingMode: 'environment' }, { fps: 10, qrbox: 240 }, handleScan); $('#scanBtn').textContent = 'Stop camera'; }
+  catch (e) { toast('Camera error: ' + e); scanner = null; }
+};
+$('#manualBtn').onclick = () => { handleScan($('#manual').value.trim(), true); $('#manual').value = ''; };
+const showScan = (kind, title, sub) => { $('#scanResult').innerHTML = `<div class="scan ${kind}"><b>${esc(title)}</b><span>${esc(sub)}</span></div>`; navigator.vibrate?.(kind === 'ok' ? 80 : [120, 60, 120]); };
+async function handleScan(text, force) {
+  const now = Date.now(); if (!force && text === lastScan && now - lastAt < 3500) return; lastScan = text; lastAt = now;
+  const id = (text.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i) || [])[0];
+  if (!id) return showScan('bad', 'Not a valid pass', text.slice(0, 40));
+  const col = $('#scanMode').value, label = col === 'dinner_at' ? 'Dinner' : 'Entrance';
+  const { data: g, error } = await db.from('guests').select('*').eq('id', id).maybeSingle();
+  if (error || !g) return showScan('bad', 'Guest not found', error ? error.message : '');
+  if (g[col]) return showScan('warn', g.full_name + ' — already used', `${label} was scanned ${new Date(g[col]).toLocaleString()}`);
+  const { error: e2 } = await db.from('guests').update({ [col]: new Date().toISOString() }).eq('id', id);
+  if (e2) return showScan('bad', e2.message, '');
+  showScan('ok', g.full_name, `${label} ✓ · ${g.seats || 1} seat(s)`); loadScanStats();
+}
+async function loadScanStats() {
+  const r = await db.from('guests').select('*'), gs = r.data || [];
+  const seats = a => a.reduce((n, g) => n + (g.seats || 1), 0), inn = gs.filter(g => g.checked_in_at), din = gs.filter(g => g.dinner_at);
+  $('#scanStats').innerHTML = `<div class="stats"><div class="stat"><b>${inn.length}/${gs.length}</b><span>Checked in</span></div><div class="stat"><b>${seats(inn)}</b><span>People inside</span></div><div class="stat"><b>${din.length}</b><span>Dinner passes used</span></div></div><h3 class="grp">Recent check-ins</h3>` +
+    (inn.sort((a, b) => b.checked_in_at.localeCompare(a.checked_in_at)).slice(0, 8).map(g => `<div class="row"><span>${esc(g.full_name)} · ${new Date(g.checked_in_at).toLocaleTimeString()}</span><button data-undo="${g.id}">Undo</button></div>`).join('') || '<p class="lead">Nobody yet.</p>');
+  $$('[data-undo]').forEach(b => (b.onclick = async () => { await db.from('guests').update({ checked_in_at: null }).eq('id', b.dataset.undo); loadScanStats(); }));
+}
 
 initToolbar(); boot();

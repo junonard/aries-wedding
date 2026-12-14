@@ -1,8 +1,9 @@
 let S = {}, photos = [], heroPics = [], tracks = [], idx = 0, slideIdx = 0, slideTimer;
-const QS = new URLSearchParams(location.search), GUEST = QS.get('guest'), GUEST_AM = QS.get('guest_am');
-const tx = k => (lang === 'am' && S[k + '_am']) || S[k] || '';  // translated field with fallback
+const QS = new URLSearchParams(location.search), GUEST = QS.get('guest'), GUEST_AM = QS.get('guest_am'), GID = QS.get('id'), GSEATS = +QS.get('seats') || 1;
+const tx = k => (lang === 'am' && S[k + '_am']) || S[k] || '';          // translated field with fallback
 const pick = k => S[k + '_' + lang] || S[k + '_en'] || '';
 const nameHtml = n => { const [a, ...r] = (n || '').trim().split(/\s+/); return `<b>${esc(a || '')}</b><small>${esc(r.join(' '))}</small>`; };
+const toast = m => { const e = $('#toast'); e.textContent = m; e.hidden = false; setTimeout(() => (e.hidden = true), 2200); };
 
 function render() {
   $$('.n1').forEach(e => (e.innerHTML = nameHtml(tx('couple_name_1'))));
@@ -18,7 +19,7 @@ function render() {
   $('#tl').innerHTML = sch.map(e => { const ti = e.title || e.time || '', tm = e.title ? e.time : ''; return `<li class="reveal"><time>${esc(tm)}</time><div><h3>${esc(ti)}</h3><p>${esc(e.desc)}</p></div></li>`; }).join('');
   $('#rail').innerHTML = photos.map(p => `<figure class="card"><img loading="lazy" decoding="async" src="${esc(p.url)}" style="object-position:50% ${p.focus ?? 30}%" alt=""><figcaption>${esc(p['caption_' + lang] || p.caption_en || '')}</figcaption></figure>`).join('');
   $('#gallery').hidden = !photos.length;
-[1, 2].forEach(n => { const u = S['couple_photo_' + n], el = $('#p' + n); el.style.backgroundImage = u ? `url("${u}")` : ''; el.style.backgroundPosition = S['couple_photo_' + n + '_pos'] || '50% 30%'; });
+  [1, 2].forEach(n => { const u = S['couple_photo_' + n], el = $('#p' + n); el.style.backgroundImage = u ? `url("${u}")` : ''; el.style.backgroundPosition = S['couple_photo_' + n + '_pos'] || '50% 30%'; });
   $('#couple').hidden = !(S.couple_photo_1 || S.couple_photo_2);
   tick(); observe(); fit(); buildDots(); calLinks();
 }
@@ -45,28 +46,28 @@ function observe() {
   $$('.reveal:not(.in)').forEach(e => io.observe(e));
 }
 
-// ---- Hero slideshow: crossfade + the frame pulses in sync ----
+// ---- Background slideshow (fixed behind every section) ----
 function renderHero() {
   const list = heroPics.map(p => ({ url: p.url, pos: `50% ${p.focus ?? 30}%` }));
   if (!list.length && S.hero_photo) list.push({ url: S.hero_photo, pos: S.hero_photo_pos || '50% 30%' });
   if (!list.length && photos[0]) list.push({ url: photos[0].url, pos: `50% ${photos[0].focus ?? 30}%` });
-  $('#heroImg').hidden = !list.length; $('#hero').classList.toggle('has-bg', list.length > 0);
+  $('#bg').hidden = !list.length; document.body.classList.toggle('has-bg', list.length > 0);
   $('#slides').innerHTML = list.map(x => `<div class="slide" style="background-image:url('${esc(x.url)}');background-position:${esc(x.pos)}"></div>`).join('');
   $('#pager').innerHTML = list.length > 1 ? list.map(() => '<i></i>').join('') : '';
   clearInterval(slideTimer); showSlide(0, false);
-  if (list.length > 1) slideTimer = setInterval(() => showSlide(slideIdx + 1), 5000);
+  if (list.length > 1) slideTimer = setInterval(() => showSlide(slideIdx + 1), 5500);
 }
 function showSlide(i, animate = true) {
   const sl = $$('#slides .slide'); if (!sl.length) return;
   slideIdx = (i + sl.length) % sl.length;
   sl.forEach((e, k) => e.classList.toggle('on', k === slideIdx));
   $$('#pager i').forEach((e, k) => e.classList.toggle('on', k === slideIdx));
-  if (animate) { const f = $('#heroImg'); f.classList.remove('flip'); void f.offsetWidth; f.classList.add('flip'); }
+  if (animate) { const f = $('#frame'); f.classList.remove('flip'); void f.offsetWidth; f.classList.add('flip'); }
 }
 // ---- Flowers in the corners of every section ----
 $$('section, #cover').forEach(sec => sec.insertAdjacentHTML('beforeend', '<svg class="flora tl" aria-hidden="true"><use href="#floral"/></svg><svg class="flora br" aria-hidden="true"><use href="#floral"/></svg>'));
 
-// ---- Photo slider: arrows scroll one card ----
+// ---- Photo slider ----
 const rail = $('#rail');
 const step = () => (rail.querySelector('.card')?.offsetWidth || 260) + 20;
 $('#prev').onclick = () => rail.scrollBy({ left: -step(), behavior: 'smooth' });
@@ -90,14 +91,17 @@ $('#open').onclick = () => {
 };
 
 // ---- RSVP ----
-const toast = m => { const e = $('#toast'); e.textContent = m; e.hidden = false; setTimeout(() => (e.hidden = true), 2200); };
+const gn = $('#gn');
+$('#gm').onclick = () => (gn.value = Math.max(0, +gn.value - 1));
+$('#gp').onclick = () => (gn.value = Math.min(20, +gn.value + 1));
 $('#rsvpForm').onchange = e => { if (e.target.name === 'attending') $('#guestsRow').hidden = e.target.value === 'no'; };
 $('#rsvpForm').onsubmit = async e => {
-  e.preventDefault(); const f = new FormData(e.target), btn = $('button', e.target), att = f.get('attending');
+  e.preventDefault(); const f = new FormData(e.target), btn = $('button.btn', e.target), att = f.get('attending');
   btn.disabled = true;
   const { error } = await db.from('rsvps').insert({ full_name: f.get('full_name'), attending: att, number_of_guests: att === 'no' ? 0 : +f.get('number_of_guests'), message: f.get('message') });
-  btn.disabled = false; $('#rsvpMsg').textContent = error ? error.message : t('thanks');
-  if (!error) { e.target.reset(); $('#guestsRow').hidden = false; confetti(); }
+  btn.disabled = false;
+  if (error) return ($('#rsvpMsg').textContent = error.message);
+  e.target.hidden = true; $('#done').hidden = false; confetti();
 };
 function confetti() {
   for (let i = 0; i < 46; i++) {
@@ -106,6 +110,21 @@ function confetti() {
     document.body.append(c); setTimeout(() => c.remove(), 4400);
   }
 }
+
+// ---- Guest pass (QR) ----
+async function openPass() {
+  await document.fonts?.ready;
+  const d = S.wedding_date && new Date(S.wedding_date);
+  const c = passCanvas({ name: (lang === 'am' && GUEST_AM) || GUEST || '', seats: GSEATS, id: GID,
+    title: [tx('couple_name_1'), tx('couple_name_2')].filter(Boolean).join(' & '),
+    sub: S['date_text_' + lang] || (d ? d.toLocaleDateString(lang === 'am' ? 'am-ET' : 'en-US', { dateStyle: 'long' }) : '') });
+  $('#passHold').replaceChildren(c); $('#passModal').hidden = false;
+}
+$('#passBtn').hidden = !GID; $('#myPass').hidden = !GID;
+$('#passBtn').onclick = openPass; $('#myPass').onclick = openPass;
+$('#passX').onclick = () => ($('#passModal').hidden = true);
+$('#passModal').onclick = e => { if (e.target.id === 'passModal') $('#passModal').hidden = true; };
+$('#passDl').onclick = () => { const a = document.createElement('a'); a.href = $('#passHold canvas').toDataURL('image/png'); a.download = 'invitation-pass.png'; a.click(); };
 
 // ---- Section dots + scroll progress ----
 const secLabel = s => s.dataset.label || s.querySelector('h2:not(.sub)')?.textContent || s.querySelector('.eyebrow')?.textContent || s.id;
@@ -116,7 +135,7 @@ function buildDots() {
   markDot();
 }
 $('#dots').onclick = e => { const b = e.target.closest('button'); if (b) $('#' + b.dataset.s).scrollIntoView({ behavior: 'smooth' }); };
-const secIO = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { curSec = e.target.id; markDot(); } }), { threshold: 0.6 });
+const secIO = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { curSec = e.target.id; document.body.classList.toggle('deep', curSec !== 'hero'); markDot(); } }), { threshold: 0.6 });
 $$('section').forEach(s => secIO.observe(s));
 addEventListener('scroll', () => { const h = document.documentElement; $('#progress').style.width = (h.scrollTop / (h.scrollHeight - h.clientHeight || 1)) * 100 + '%'; }, { passive: true });
 
@@ -133,7 +152,6 @@ function calLinks() {
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })); a.download = 'wedding.ics'; a.click();
   };
 }
-
 // ---- Share ----
 $('#share').onclick = async () => {
   const url = location.origin + location.pathname;
@@ -166,10 +184,13 @@ $$('.pic').forEach(p => {
   p.onmousemove = e => { const r = p.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5; p.style.transform = `perspective(700px) rotateY(${x * 10}deg) rotateX(${-y * 10}deg) translateY(-6px)`; };
   p.onmouseleave = () => (p.style.transform = '');
 });
+addEventListener('resize', fit);
+document.fonts && document.fonts.ready.then(fit);
 
 (async () => {
   initToolbar(render);
   if (GUEST) $('[name=full_name]').value = GUEST;
+  if (GID) gn.value = GSEATS;
   const [s, p, m] = await Promise.all([
     db.from('settings').select('*').eq('id', 1).single(),
     db.from('photos').select('*').order('sort_order').order('created_at'),
@@ -177,9 +198,10 @@ $$('.pic').forEach(p => {
   ]);
   [['settings', s], ['photos', p], ['music', m]].forEach(([n, r]) => r.error && console.warn('Supabase', n, r.error.message));
   S = s.data || {}; const all = p.data || []; photos = all.filter(x => x.section !== 'hero'); heroPics = all.filter(x => x.section === 'hero'); tracks = m.data || [];
-  if (!localStorage.theme) setTheme(THEMES[S.active_theme_index] || THEMES[0]);
+  if (!localStorage.font && S.default_font) setFont(S.default_font);
+  if (S.accent_color) { const r = document.documentElement.style; r.setProperty('--ac', S.accent_color); r.setProperty('--line', S.accent_color + '55'); }
+  const cv = S.cover_photo || heroPics[0]?.url;
+  if (cv) { const c = $('#coverBg'); c.style.backgroundImage = `url("${cv}")`; c.style.backgroundPosition = S.cover_photo_pos || '50% 30%'; c.classList.add('on'); }
   document.title = [S.couple_name_1, S.couple_name_2].filter(Boolean).join(' & ') || document.title;
   $('#player').hidden = !tracks.length; load(0); render(); renderHero(); setInterval(tick, 1000);
 })();
-window.addEventListener('resize', fit);
-document.fonts && document.fonts.ready.then(fit);

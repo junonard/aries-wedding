@@ -10,6 +10,7 @@ create table settings (
   closing_en text, closing_am text,
   couple_photo_1 text, couple_photo_2 text,
   hero_photo text, hero_photo_pos text, couple_photo_1_pos text, couple_photo_2_pos text,
+  cover_photo text, cover_photo_pos text, default_font text, accent_color text,
   couple_name_1_am text, couple_name_2_am text, venue_name_am text, venue_address_am text, scripture_ref_am text,
   date_text_en text, date_text_am text,
   schedule_en jsonb default '[]'::jsonb, schedule_am jsonb default '[]'::jsonb,
@@ -21,7 +22,7 @@ insert into settings (id) values (1);
 create table photos (id uuid primary key default gen_random_uuid(), url text not null, caption_en text, caption_am text, focus int, section text not null default 'gallery', sort_order int default 0, created_at timestamptz default now());
 create table music_tracks (id uuid primary key default gen_random_uuid(), title text not null, url text not null, sort_order int default 0, created_at timestamptz default now());
 create table rsvps (id uuid primary key default gen_random_uuid(), full_name text not null, attending text check (attending in ('yes','no','maybe')) default 'yes', number_of_guests int default 1 check (number_of_guests >= 0), message text, created_at timestamptz default now());
-create table guests (id uuid primary key default gen_random_uuid(), full_name text not null, full_name_am text, phone text, group_name text, seats int default 1, status text default 'invited', created_at timestamptz default now());
+create table guests (id uuid primary key default gen_random_uuid(), full_name text not null, full_name_am text, phone text, group_name text, seats int default 1, status text default 'invited', checked_in_at timestamptz, dinner_at timestamptz, created_at timestamptz default now());
 
 alter table settings enable row level security; alter table photos enable row level security;
 alter table music_tracks enable row level security; alter table rsvps enable row level security; alter table guests enable row level security;

@@ -8,17 +8,20 @@
 </head>
 <body class="lock">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><path id="lf" d="M0 0C8-12 26-14 38-6 28 6 10 10 0 0Z M4-2C14-6 24-7 33-5"/><g id="fl"><path id="pt" d="M0 0C-9-10-9-26 0-32 9-26 9-10 0 0Z"/><use href="#pt" transform="rotate(72)"/><use href="#pt" transform="rotate(144)"/><use href="#pt" transform="rotate(216)"/><use href="#pt" transform="rotate(288)"/><circle r="4"/><circle r="1.2"/></g><symbol id="floral" viewBox="0 0 320 320"><g fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M-5 34C62 36 128 70 176 132S238 250 252 320"/><path d="M34 -5C36 62 70 128 132 176S250 238 320 252"/><path d="M-5 96C34 98 66 118 92 150"/><path d="M96 -5C98 34 118 66 150 92"/><use href="#lf" transform="translate(52 38) rotate(-32)"/><use href="#lf" transform="translate(52 38) rotate(52)"/><use href="#lf" transform="translate(205 172) rotate(26)"/><use href="#lf" transform="translate(205 172) rotate(110)"/><use href="#lf" transform="translate(240 248) rotate(40)"/><use href="#lf" transform="translate(240 248) rotate(124)"/><use href="#lf" transform="translate(256 296) rotate(44)"/><use href="#lf" transform="translate(256 296) rotate(128)"/><use href="#lf" transform="translate(38 52) rotate(122)"/><use href="#lf" transform="translate(38 52) rotate(38)"/><use href="#lf" transform="translate(172 205) rotate(64)"/><use href="#lf" transform="translate(172 205) rotate(-20)"/><use href="#lf" transform="translate(248 240) rotate(50)"/><use href="#lf" transform="translate(248 240) rotate(-34)"/><use href="#lf" transform="translate(296 256) rotate(46)"/><use href="#lf" transform="translate(296 256) rotate(-38)"/><use href="#fl" transform="translate(104 104) rotate(0) scale(1.7)"/><use href="#fl" transform="translate(180 152) rotate(25) scale(1.05)"/><use href="#fl" transform="translate(152 180) rotate(-20) scale(1.05)"/><use href="#fl" transform="translate(90 150) rotate(10) scale(0.6)"/><use href="#fl" transform="translate(150 90) rotate(-10) scale(0.6)"/><use href="#fl" transform="translate(264 266) rotate(15) scale(0.75)"/></g></symbol></defs></svg>
+<div id="bg" hidden><div id="slides"></div></div><div id="shade"></div><div id="frame"></div>
 <header class="bar" id="tb" data-lang="1"></header>
 <div id="progress"></div><nav id="dots" aria-label="Sections"></nav>
 
-<div id="cover"><div class="frame">
+<div id="cover"><div id="coverBg"></div><div class="veil"></div><div class="frame">
   <p class="eyebrow" data-i18n="invited"></p>
   <h1 class="names"><span class="n1"></span><i>&amp;</i><span class="n2"></span></h1>
+  <div class="oline"><span></span>❦<span></span></div>
   <p class="dear"><span data-i18n="dear"></span> <em id="guestName"></em></p>
-  <button id="open" class="btn" data-i18n="open"></button>
+  <p class="date"></p>
+  <button id="open" class="btn glow" data-i18n="open"></button>
 </div></div>
 
-<section id="hero"><div class="hero-bg" id="heroImg"><div id="slides"></div><div class="pager" id="pager"></div></div>
+<section id="hero"><div class="pager" id="pager"></div>
 <div class="hero-in">
   <div><p class="eyebrow" data-i18n="with"></p>
     <h1 class="names"><span class="n1"></span><i>&amp;</i><span class="n2"></span></h1>
@@ -45,24 +48,33 @@
 <section id="venue"><p class="eyebrow">05</p><h2 data-i18n="venue"></h2><h3 class="vn" data-f="venue_name"></h3><p data-f="venue_address"></p><p class="date"></p>
   <div class="btns"><a id="map" class="btn" target="_blank" rel="noopener" data-i18n="map"></a><a id="gcal" class="btn ghost" target="_blank" rel="noopener" data-i18n="gcal"></a><button id="ics" class="btn ghost" data-i18n="ics"></button></div></section>
 
-<section id="rsvp" class="alt"><p class="eyebrow">06</p><h2 data-i18n="rsvp"></h2><p class="lead" data-i18n="rsvpSub"></p>
-  <form id="rsvpForm" class="form">
-    <label><span data-i18n="name"></span><input name="full_name" required></label>
-    <div class="seg"><label><input type="radio" name="attending" value="yes" checked><span data-i18n="yes"></span></label><label><input type="radio" name="attending" value="maybe"><span data-i18n="maybe"></span></label><label><input type="radio" name="attending" value="no"><span data-i18n="no"></span></label></div>
-    <label id="guestsRow"><span data-i18n="guests"></span><input name="number_of_guests" type="number" min="0" max="20" value="1"></label>
-    <label><span data-i18n="msg"></span><textarea name="message" rows="2"></textarea></label>
-    <button class="btn" data-i18n="send"></button><p id="rsvpMsg" class="lead"></p>
-  </form></section>
+<section id="rsvp"><p class="eyebrow">06</p><h2 data-i18n="rsvp"></h2><p class="lead" data-i18n="rsvpSub"></p>
+  <form id="rsvpForm" class="rsvp">
+    <div class="fld"><input name="full_name" id="rn" placeholder=" " required autocomplete="name"><label for="rn" data-i18n="name"></label></div>
+    <div class="choice">
+      <label class="ch"><input type="radio" name="attending" value="yes" checked><span><b>✓</b><em data-i18n="yes"></em></span></label>
+      <label class="ch"><input type="radio" name="attending" value="maybe"><span><b>?</b><em data-i18n="maybe"></em></span></label>
+      <label class="ch"><input type="radio" name="attending" value="no"><span><b>✕</b><em data-i18n="no"></em></span></label>
+    </div>
+    <div class="stepper" id="guestsRow"><span data-i18n="guests"></span><div><button type="button" id="gm" aria-label="-">−</button><input name="number_of_guests" id="gn" type="number" min="0" max="20" value="1" readonly><button type="button" id="gp" aria-label="+">+</button></div></div>
+    <div class="fld"><textarea name="message" id="rm" rows="2" placeholder=" "></textarea><label for="rm" data-i18n="msg"></label></div>
+    <button class="btn glow" data-i18n="send"></button><p id="rsvpMsg" class="lead"></p>
+  </form>
+  <div id="done" hidden><div class="check">✓</div><p class="big-q" data-i18n="thanks"></p><button id="myPass" class="btn ghost" data-i18n="pass" hidden></button></div>
+</section>
 
 <section id="closing"><div class="orn">❦</div><p class="eyebrow" data-i18n="bye"></p>
   <p class="text big-q" data-l="closing"></p>
   <h1 class="names sm"><span class="n1"></span><i>&amp;</i><span class="n2"></span></h1><p class="date"></p><button id="share" class="btn ghost" data-i18n="share"></button></section>
 
 <div id="lb" hidden><figure><img id="lbimg" alt=""><p id="lbcap"></p></figure><button id="lbp">‹</button><button id="lbn">›</button><button id="lbx">×</button></div>
+<div id="passModal" class="modal" hidden><div class="box"><p class="eyebrow" data-i18n="passT"></p><div id="passHold"></div><p class="lead" data-i18n="passH"></p><div class="btns"><button id="passDl" class="btn" data-i18n="dl"></button><button id="passX" class="btn ghost" data-i18n="close"></button></div></div></div>
+<button id="passBtn" class="btn ghost" data-i18n="pass" hidden></button>
 <div id="toast" hidden></div>
 
 <div id="player" class="player" hidden><button id="pv">⏮</button><button id="pp">▶</button><button id="nx">⏭</button><span class="eq"><i></i><i></i><i></i></span><span id="mt"></span></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script src="js/config.js"></script><script src="js/shared.js"></script><script src="js/app.js"></script>
 </body></html>

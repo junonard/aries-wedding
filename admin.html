@@ -1,36 +1,46 @@
 <!DOCTYPE html>
 <html lang="en" translate="no"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Admin</title><meta name="google" content="notranslate"><link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💍</text></svg>"><meta name="robots" content="noindex">
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;1,300&family=Jost:wght@300;500&display=swap" rel="stylesheet">
+<title>Admin</title><meta name="google" content="notranslate"><meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💍</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;1,300&family=Jost:wght@300;500&family=Noto+Serif+Ethiopic:wght@300;500&family=Noto+Sans+Ethiopic:wght@300;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css"></head>
 <body>
 <header class="bar" id="tb"></header>
 
 <main id="loginPage" class="login">
   <form id="login">
-    <div class="orn">❦</div>
-    <div><p class="eyebrow">Wedding</p><h2>Admin Login</h2></div>
-    <label>Email<input name="email" type="email" autocomplete="username" required></label>
-    <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+    <div class="seal">❦</div>
+    <div><p class="eyebrow">Wedding</p><h2>Welcome back</h2><p class="lead">Sign in to manage your invitation</p></div>
+    <div class="fld"><input name="email" id="le" type="email" placeholder=" " autocomplete="username" required><label for="le">Email</label></div>
+    <div class="fld"><input name="password" id="lp" type="password" placeholder=" " autocomplete="current-password" required><label for="lp">Password</label><button type="button" id="pw" class="eye" aria-label="Show password">👁</button></div>
     <button class="btn">Log in</button>
   </form>
 </main>
 
 <div class="wrap" id="panel" hidden>
   <p class="eyebrow">Wedding</p><h2>Admin Panel</h2>
-  <nav><button data-tab="t-home">Overview</button><button data-tab="t-details">Details</button><button data-tab="t-photos">Photos</button><button data-tab="t-music">Music</button><button data-tab="t-guests">Guests</button><button data-tab="t-rsvps">RSVPs</button><a class="navlink" href="index.html" target="_blank">View invitation ↗</a><button id="logout" class="danger">Log out</button></nav>
+  <nav><button data-tab="t-home">Overview</button><button data-tab="t-details">Details</button><button data-tab="t-photos">Photos</button><button data-tab="t-music">Music</button><button data-tab="t-guests">Guests</button><button data-tab="t-scan">Check-in</button><button data-tab="t-rsvps">RSVPs</button><a class="navlink" href="index.html" target="_blank">View invitation ↗</a><button id="logout" class="danger">Log out</button></nav>
   <div class="tab" id="t-home"><div id="stats" class="stats"></div><div id="pending"></div><div class="row"><button id="copyGeneral" class="btn">Copy general invitation link</button></div></div>
   <div class="tab" id="t-details" hidden><div id="portraits" class="portraits"></div><form id="sf"></form></div>
-  <div class="tab" id="t-photos" hidden><h3 class="grp">Hero slideshow photos</h3><input id="heroFile" type="file" accept="image/*" multiple><div id="heroList"></div><h3 class="grp">Gallery photos</h3><input id="photoFile" type="file" accept="image/*" multiple><div id="photoList"></div></div>
+  <div class="tab" id="t-photos" hidden><h3 class="grp">Hero slideshow photos (also the background of every section)</h3><input id="heroFile" type="file" accept="image/*" multiple><div id="heroList"></div><h3 class="grp">Gallery photos</h3><input id="photoFile" type="file" accept="image/*" multiple><div id="photoList"></div></div>
   <div class="tab" id="t-music" hidden><input id="musicFile" type="file" accept="audio/*" multiple><div id="musicList"></div></div>
-  <div class="tab" id="t-guests" hidden><form id="guestForm" class="inline-form"><label>Guest name (EN)<input name="full_name"></label><label>Guest name (AM)<input name="full_name_am"></label><button class="btn">+ Add guest</button></form>
-    <div class="row tools"><input id="gq" placeholder="Search guests…"><span id="gCount"></span><button id="gExport">Export CSV</button></div>
+  <div class="tab" id="t-guests" hidden>
+    <form id="guestForm" class="inline-form"><label>Guest name (EN)<input name="full_name"></label><label>Guest name (AM)<input name="full_name_am"></label><button class="btn">+ Add guest</button></form>
+    <div class="row tools"><input id="gq" placeholder="Search guests…"><span id="gCount"></span><button id="printAll">Print all passes</button><button id="gExport">Export CSV</button></div>
     <details class="imp"><summary>Import many guests at once</summary><textarea id="bulk" rows="5" placeholder="One guest per line:&#10;English name | Amharic name | phone"></textarea><button id="bulkBtn" class="btn">Import</button></details>
     <div id="guestList"></div></div>
-  <div class="tab" id="t-rsvps" hidden><p id="sum"></p><div class="inline-form"><label>Search<input id="rq"></label><label>Show<select id="rf"><option value="">All replies</option><option value="yes">Attending</option><option value="maybe">Maybe</option><option value="no">Declined</option></select></label><button id="csv" class="btn">Export CSV</button></div>
-  <div id="rsvpList" style="overflow-x:auto"></div></div>
+  <div class="tab" id="t-scan" hidden>
+    <div class="inline-form"><label>Scan for<select id="scanMode"><option value="checked_in_at">Entrance</option><option value="dinner_at">Dinner</option></select></label><button id="scanBtn" class="btn">Start camera</button></div>
+    <div id="reader"></div><div id="scanResult"></div>
+    <div class="inline-form"><label>Or type / paste a pass code<input id="manual" placeholder="WED1:…"></label><button id="manualBtn" class="btn">Check</button></div>
+    <div id="scanStats"></div></div>
+  <div class="tab" id="t-rsvps" hidden><p id="sum"></p><div class="inline-form"><label>Search<input id="rq"></label><label>Show<select id="rf"><option value="">All replies</option><option value="yes">Attending</option><option value="maybe">Maybe</option><option value="no">Declined</option></select></label><button id="csv" class="btn">Export CSV</button></div><div id="rsvpList" style="overflow-x:auto"></div></div>
 </div>
+<div id="qrModal" class="modal" hidden><div class="box"><div id="qrHold"></div><div class="btns"><button id="qrDl" class="btn">Download PNG</button><button id="qrCopy" class="btn ghost">Copy invitation link</button><button id="qrClose" class="btn ghost">Close</button></div></div></div>
+<div id="printArea"></div>
 <div id="toast" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script src="js/config.js"></script><script src="js/shared.js"></script><script src="js/admin.js"></script>
 </body></html>
