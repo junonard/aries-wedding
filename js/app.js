@@ -21,7 +21,7 @@ function render() {
   $('#gallery').hidden = !photos.length;
   [1, 2].forEach(n => { const u = S['couple_photo_' + n], el = $('#p' + n), im = $('img', el); el.style.setProperty('--img', u ? `url("${u}")` : 'none'); el.style.setProperty('--pos', S['couple_photo_' + n + '_pos'] || '50% 30%'); im.hidden = !u; if (u) im.src = u; });
   $('#couple').hidden = !(S.couple_photo_1 || S.couple_photo_2);
-  tick(); observe(); fit(); buildDots(); calLinks();
+  tick(); observe(); buildDots(); calLinks();
 }
 function tick() {
   if (!S.wedding_date) return;
@@ -29,17 +29,6 @@ function tick() {
   if (ms <= 0) { $('#count').innerHTML = `<p class="lead">${t('done')}</p>`; return; }
   const v = [ms / 86400, (ms % 86400) / 3600, (ms % 3600) / 60, ms % 60].map(Math.floor);
   $('#count').innerHTML = ['d', 'h', 'm', 's'].map((k, i) => `<div><b>${String(v[i]).padStart(2, '0')}</b><span>${t(k)}</span></div>`).join('');
-}
-// Safety net: if a section's content is taller than the screen, shrink that content to fit
-function fit() {
-  $$('section').forEach(sec => {
-    if (sec.hidden) return;
-    const kids = [...sec.children].filter(c => getComputedStyle(c).position !== 'absolute'); kids.forEach(c => (c.style.zoom = ''));
-    const cs = getComputedStyle(sec), gap = parseFloat(cs.rowGap) || 0;
-    const have = sec.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
-    const need = kids.reduce((n, c) => n + c.getBoundingClientRect().height, 0) + gap * (kids.length - 1);
-    if (need > have) kids.forEach(c => (c.style.zoom = Math.max(0.55, (have / need) * 0.97)));
-  });
 }
 function observe() {
   const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && e.target.classList.add('in')), { threshold: 0.15 });
@@ -135,7 +124,7 @@ function buildDots() {
   markDot();
 }
 $('#dots').onclick = e => { const b = e.target.closest('button'); if (b) $('#' + b.dataset.s).scrollIntoView({ behavior: 'smooth' }); };
-const secIO = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { curSec = e.target.id; document.body.classList.toggle('deep', curSec !== 'hero'); markDot(); } }), { threshold: 0.6 });
+const secIO = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { curSec = e.target.id; document.body.classList.toggle('deep', curSec !== 'hero'); markDot(); } }), { rootMargin: '-45% 0px -45% 0px' });
 $$('section').forEach(s => secIO.observe(s));
 addEventListener('scroll', () => { const h = document.documentElement; $('#progress').style.width = (h.scrollTop / (h.scrollHeight - h.clientHeight || 1)) * 100 + '%'; }, { passive: true });
 
@@ -184,8 +173,6 @@ $$('.pic').forEach(p => {
   p.onmousemove = e => { const r = p.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5; p.style.transform = `perspective(700px) rotateY(${x * 10}deg) rotateX(${-y * 10}deg) translateY(-6px)`; };
   p.onmouseleave = () => (p.style.transform = '');
 });
-addEventListener('resize', fit);
-document.fonts && document.fonts.ready.then(fit);
 
 (async () => {
   initToolbar(render);
