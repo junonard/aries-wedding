@@ -10,7 +10,7 @@ create table settings (
   closing_en text, closing_am text,
   couple_photo_1 text, couple_photo_2 text,
   hero_photo text, hero_photo_pos text, couple_photo_1_pos text, couple_photo_2_pos text,
-  cover_photo text, cover_photo_pos text, default_font text, accent_color text,
+  cover_photo text, cover_photo_pos text, default_font text, accent_color text, photo_fit text,
   couple_name_1_am text, couple_name_2_am text, venue_name_am text, venue_address_am text, scripture_ref_am text,
   date_text_en text, date_text_am text,
   schedule_en jsonb default '[]'::jsonb, schedule_am jsonb default '[]'::jsonb,

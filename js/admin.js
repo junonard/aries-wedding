@@ -38,11 +38,12 @@ const FIELDS = [  // [column, label, type, fullWidth]  (type 'h' = group heading
   ['', 'Closing message', 'h'], ['closing_en', 'Closing (EN)', 'area'], ['closing_am', 'Closing (AM)', 'area'],
   ['', 'Program', 'h'],
   ['schedule_en', 'Program (EN) — one per line: time | title | description', 'area'], ['schedule_am', 'Program (AM) — one per line: time | title | description', 'area'],
-  ['', 'Display', 'h'], ['default_font', 'Default font style (guests can switch it)', 'font'], ['accent_color', 'Accent colour', 'color'], ['music_autoplay', 'Start music when the invitation is opened', 'checkbox']
+  ['', 'Display', 'h'], ['default_font', 'Default font style (guests can switch it)', 'font'], ['accent_color', 'Accent colour', 'color'], ['photo_fit', 'How photos are shown', 'fit'], ['music_autoplay', 'Start music when the invitation is opened', 'checkbox']
 ];
 const sf = $('#sf');
 sf.innerHTML = FIELDS.map(([n, l, ty, w]) => ty === 'h' ? `<h3 class="grp">${l}</h3>` : `<label${w ? ' class="wide"' : ''}>${l}` + (
   ty === 'area' ? `<textarea name="${n}" rows="${n.startsWith('schedule') ? 6 : 3}"${n.startsWith('schedule') ? ' placeholder="4:00 PM | Ceremony | Church of St. George"' : ''}></textarea>` :
+  ty === 'fit' ? `<select name="${n}"><option value="contain">Show the whole photo, centred (recommended)</option><option value="cover">Fill the frame (may crop the edges)</option></select>` :
   ty === 'font' ? `<select name="${n}">${Object.entries(FONTS).map(([k, f]) => `<option value="${k}">${f.label}</option>`).join('')}</select>` :
   `<input name="${n}" type="${ty || 'text'}">`) + '</label>').join('') + '<button class="btn">Save details</button>';
 
@@ -58,7 +59,7 @@ async function loadSettings() {
     if (!el.name) continue; let v = data[el.name];
     if (SCH.includes(el.name)) v = toLines(v);
     else if (el.name === 'wedding_date' && v) { const d = new Date(v); v = new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); }
-    el.type === 'checkbox' ? (el.checked = !!v) : (el.value = v ?? (el.type === 'color' ? '#d9b56a' : ''));
+    el.type === 'checkbox' ? (el.checked = !!v) : (el.value = v || (el.type === 'color' ? '#d9b56a' : el.tagName === 'SELECT' ? el.options[0].value : ''));
   }
 }
 let dirty = false;   // warn before leaving with unsaved details; Ctrl+S saves
@@ -82,8 +83,8 @@ sf.onsubmit = async e => {
 // ---- Main photos: hero, groom, bride (image + focus point, so faces are not cropped) ----
 const PORTRAITS = [['cover_photo', 'Intro page background'], ['couple_photo_1', 'Groom photo'], ['couple_photo_2', 'Bride photo']];
 $('#portraits').innerHTML = PORTRAITS.map(([c, l]) => `<div class="pt"><b>${l}</b><img id="pi_${c}" class="pv" alt=""><input id="pf_${c}" type="file" accept="image/*">
-  <label>Focus: left ↔ right<input id="px_${c}" type="range" min="0" max="100" value="50"></label>
-  <label>Focus: top ↕ bottom<input id="py_${c}" type="range" min="0" max="100" value="30"></label></div>`).join('');
+  <label>Fill-mode focus: left ↔ right<input id="px_${c}" type="range" min="0" max="100" value="50"></label>
+  <label>Fill-mode focus: top ↕ bottom<input id="py_${c}" type="range" min="0" max="100" value="30"></label></div>`).join('');
 const posOf = c => `${$('#px_' + c).value}% ${$('#py_' + c).value}%`;
 const setPos = c => ($('#pi_' + c).style.objectPosition = posOf(c));
 PORTRAITS.forEach(([c]) => {

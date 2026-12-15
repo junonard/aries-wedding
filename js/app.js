@@ -17,9 +17,9 @@ function render() {
   $('#map').href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent((S.venue_name || '') + ' ' + (S.venue_address || ''));
   const sch = S['schedule_' + lang]?.length ? S['schedule_' + lang] : S.schedule_en || [];
   $('#tl').innerHTML = sch.map(e => { const ti = e.title || e.time || '', tm = e.title ? e.time : ''; return `<li class="reveal"><time>${esc(tm)}</time><div><h3>${esc(ti)}</h3><p>${esc(e.desc)}</p></div></li>`; }).join('');
-  $('#rail').innerHTML = photos.map(p => `<figure class="card"><img loading="lazy" decoding="async" src="${esc(p.url)}" style="object-position:50% ${p.focus ?? 30}%" alt=""><figcaption>${esc(p['caption_' + lang] || p.caption_en || '')}</figcaption></figure>`).join('');
+  $('#rail').innerHTML = photos.map(p => `<figure class="card" style="--img:url('${esc(p.url)}');--pos:50% ${p.focus ?? 30}%"><img loading="lazy" decoding="async" src="${esc(p.url)}" alt=""><figcaption>${esc(p['caption_' + lang] || p.caption_en || '')}</figcaption></figure>`).join('');
   $('#gallery').hidden = !photos.length;
-  [1, 2].forEach(n => { const u = S['couple_photo_' + n], el = $('#p' + n); el.style.backgroundImage = u ? `url("${u}")` : ''; el.style.backgroundPosition = S['couple_photo_' + n + '_pos'] || '50% 30%'; });
+  [1, 2].forEach(n => { const u = S['couple_photo_' + n], el = $('#p' + n), im = $('img', el); el.style.setProperty('--img', u ? `url("${u}")` : 'none'); el.style.setProperty('--pos', S['couple_photo_' + n + '_pos'] || '50% 30%'); im.hidden = !u; if (u) im.src = u; });
   $('#couple').hidden = !(S.couple_photo_1 || S.couple_photo_2);
   tick(); observe(); fit(); buildDots(); calLinks();
 }
@@ -52,7 +52,7 @@ function renderHero() {
   if (!list.length && S.hero_photo) list.push({ url: S.hero_photo, pos: S.hero_photo_pos || '50% 30%' });
   if (!list.length && photos[0]) list.push({ url: photos[0].url, pos: `50% ${photos[0].focus ?? 30}%` });
   $('#bg').hidden = !list.length; document.body.classList.toggle('has-bg', list.length > 0);
-  $('#slides').innerHTML = list.map(x => `<div class="slide" style="background-image:url('${esc(x.url)}');background-position:${esc(x.pos)}"></div>`).join('');
+  $('#slides').innerHTML = list.map(x => `<div class="slide" style="--img:url('${esc(x.url)}');--pos:${esc(x.pos)}"></div>`).join('');
   $('#pager').innerHTML = list.length > 1 ? list.map(() => '<i></i>').join('') : '';
   clearInterval(slideTimer); showSlide(0, false);
   if (list.length > 1) slideTimer = setInterval(() => showSlide(slideIdx + 1), 5500);
@@ -201,7 +201,11 @@ document.fonts && document.fonts.ready.then(fit);
   if (!localStorage.font && S.default_font) setFont(S.default_font);
   if (S.accent_color) { const r = document.documentElement.style; r.setProperty('--ac', S.accent_color); r.setProperty('--line', S.accent_color + '55'); }
   const cv = S.cover_photo || heroPics[0]?.url;
-  if (cv) { const c = $('#coverBg'); c.style.backgroundImage = `url("${cv}")`; c.style.backgroundPosition = S.cover_photo_pos || '50% 30%'; c.classList.add('on'); }
+  if (cv) { const c = $('#coverBg'); c.style.setProperty('--img', `url("${cv}")`); c.style.setProperty('--pos', S.cover_photo_pos || '50% 30%'); c.classList.add('on'); }
+  document.body.classList.toggle('fit-cover', S.photo_fit === 'cover');
   document.title = [S.couple_name_1, S.couple_name_2].filter(Boolean).join(' & ') || document.title;
+  // browser-tab icon: the couple's initials
+  const mono = [S.couple_name_1, S.couple_name_2].map(n => (n || '').trim().charAt(0).toUpperCase()).filter(Boolean).join('&amp;');
+  if (mono) { const fs = mono.length > 6 ? 19 : 24, svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="31" fill="#0c1b2e"/><circle cx="32" cy="32" r="27" fill="none" stroke="#d9b56a" stroke-width="2"/><text x="32" y="${fs > 20 ? 40 : 38}" font-size="${fs}" font-family="Georgia,serif" font-style="italic" text-anchor="middle" fill="#f4efe6">${mono}</text></svg>`; $('link[rel=icon]').href = 'data:image/svg+xml,' + encodeURIComponent(svg); }
   $('#player').hidden = !tracks.length; load(0); render(); renderHero(); setInterval(tick, 1000);
 })();
