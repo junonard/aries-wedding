@@ -44,14 +44,17 @@ async function drawEvents() {
         <label>Status<select data-k="status">${['draft', 'active', 'archived'].map(x => `<option ${x === ev.status ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
         <label>Keep online until<input data-k="keep_until" type="date" value="${p.keep_until || ''}"></label>
         <label>Hero photos max<input data-k="max_hero" type="number" min="0" value="${ev.max_hero}"></label><label>Gallery max<input data-k="max_gallery" type="number" min="0" value="${ev.max_gallery}"></label>
-        <label>Songs max<input data-k="max_music" type="number" min="0" value="${ev.max_music}"></label></div>
+        <label>Songs max<input data-k="max_music" type="number" min="0" value="${ev.max_music}"></label><label>Guest photos max<input data-k="max_guest_photos" type="number" min="0" value="${ev.max_guest_photos ?? 60}"></label></div>
       <div class="row"><button class="s">Save</button><button class="m">Manage this wedding</button><button class="c">Copy link</button><button class="d danger">Delete</button></div>
       <h4 class="grp">Logins for this wedding</h4><div class="chips adm"></div>
-      <div class="row"><input class="em" type="email" placeholder="couple's login email"><button class="a">Give access</button></div>`;
+      <div class="row"><input class="em" type="email" placeholder="couple's login email"><button class="a">Give access</button></div>
+      <h4 class="grp">Telegram alerts (RSVPs and guest photos)</h4><p class="tgs lead"></p>
+      <div class="evgrid"><label>Bot token<input class="tgt" type="password" autocomplete="new-password" placeholder="paste to set or change — never shown again"></label><label>Chat ID<input class="tgc"></label></div>
+      <div class="row"><button class="tgsave">Save Telegram</button><button class="tgtest">Send test</button><button class="tgclear danger">Remove</button></div>`;
     const v = k => $(`[data-k="${k}"]`, card).value;
     $('.s', card).onclick = async () => {
       const slug = v('slug').trim().toLowerCase(); if (!slugOk(slug)) return toast('Link name: 2–41 letters, numbers or dashes');
-      const r1 = await db.from('events').update({ slug, label: v('label').trim() || null, status: v('status'), max_hero: +v('max_hero'), max_gallery: +v('max_gallery'), max_music: +v('max_music') }).eq('id', ev.id);
+      const r1 = await db.from('events').update({ slug, label: v('label').trim() || null, status: v('status'), max_hero: +v('max_hero'), max_gallery: +v('max_gallery'), max_music: +v('max_music'), max_guest_photos: +v('max_guest_photos') }).eq('id', ev.id);
       const r2 = await db.from('event_private').upsert({ event_id: ev.id, keep_until: v('keep_until') || null });
       const err = r1.error || r2.error; toast(err ? (err.code === '23505' ? 'That link name is already used' : err.message) : 'Saved ✓');
       if (!err) { await loadEvents(EID); drawEvents(); }
@@ -60,7 +63,8 @@ async function drawEvents() {
     $('.c', card).onclick = () => { navigator.clipboard.writeText(link.href); toast('Invitation link copied ✓'); };
     $('.d', card).onclick = async () => {
       if (prompt(`This permanently deletes the wedding and ALL its guests, RSVPs and files.\nType its link name to confirm: ${ev.slug}`) !== ev.slug) return;
-      for (const b of ['photos', 'music']) { const l = await db.storage.from(b).list(ev.id); if (l.data?.length) await db.storage.from(b).remove(l.data.map(f => `${ev.id}/${f.name}`)); }
+      const rm = async (b, prefix) => { const l = await db.storage.from(b).list(prefix); for (const f of l.data || []) { if (f.id) await db.storage.from(b).remove([`${prefix}/${f.name}`]); else await rm(b, `${prefix}/${f.name}`); } };
+      for (const b of ['photos', 'music', 'guest-photos']) await rm(b, ev.id);
       const { error } = await db.from('events').delete().eq('id', ev.id);
       if (error) return toast(error.message);
       await loadEvents(); if (EID) reloadAll(); drawEvents(); toast('Wedding deleted');
@@ -74,7 +78,24 @@ async function drawEvents() {
       const { error } = await db.rpc('assign_event_admin', { eid: ev.id, admin_email: $('.em', card).value });
       if (error) return toast(error.message); $('.em', card).value = ''; toast('Access given ✓'); adm();
     };
-    adm(); el.append(card);
+    const tgStatus = async () => {
+      const r = await db.rpc('event_telegram_status', { eid: ev.id }), s = r.data?.[0];
+      $('.tgs', card).textContent = s ? `${s.has_token ? '✅ Bot token saved (bot id ' + s.bot_id + ')' : '⚠️ No bot token yet'} · ${s.chat ? 'chat ' + s.chat : 'no chat ID yet'}` : 'Not set up yet';
+      $('.tgc', card).value = s?.chat || '';
+    };
+    $('.tgsave', card).onclick = async () => {
+      const { error } = await db.rpc('set_event_telegram', { eid: ev.id, p_token: $('.tgt', card).value, p_chat: $('.tgc', card).value });
+      if (error) return toast(error.message);
+      $('.tgt', card).value = ''; toast('Telegram saved ✓'); tgStatus();
+    };
+    $('.tgtest', card).onclick = async () => {
+      const r = await db.rpc('send_telegram_test', { eid: ev.id }); if (r.error) return toast(r.error.message);
+      toast('Sending test…'); await new Promise(x => setTimeout(x, 2500));
+      const t = await db.rpc('telegram_test_result', { rid: r.data }), row = t.data?.[0];
+      toast(!row ? 'No answer yet — try again in a few seconds' : row.status_code === 200 ? 'Test message delivered ✓' : `Telegram said ${row.status_code}: ${row.content}`);
+    };
+    $('.tgclear', card).onclick = async () => { if (!confirm("Remove this wedding's Telegram bot and chat?")) return; await db.rpc('clear_event_telegram', { eid: ev.id }); tgStatus(); };
+    adm(); tgStatus(); el.append(card);
   }
 }
 $('#eventForm').onsubmit = async e => {
@@ -94,7 +115,7 @@ $('#login').onsubmit = async e => {
 };
 $('#pw').onclick = () => { const i = $('[name=password]'); i.type = i.type === 'password' ? 'text' : 'password'; };
 $('#logout').onclick = async () => { await db.auth.signOut(); boot(); };
-$$('[data-tab]').forEach(b => (b.onclick = () => { $$('.tab').forEach(e => (e.hidden = e.id !== b.dataset.tab)); $$('[data-tab]').forEach(x => x.classList.toggle('on', x === b)); if (b.dataset.tab !== 't-scan' && scanner) $('#scanBtn').click(); ({ 't-home': loadStats, 't-rsvps': loadRsvps, 't-scan': loadScanStats, 't-events': drawEvents }[b.dataset.tab] || (() => {}))(); }));
+$$('[data-tab]').forEach(b => (b.onclick = () => { $$('.tab').forEach(e => (e.hidden = e.id !== b.dataset.tab)); $$('[data-tab]').forEach(x => x.classList.toggle('on', x === b)); if (b.dataset.tab !== 't-scan' && scanner) $('#scanBtn').click(); ({ 't-home': loadStats, 't-rsvps': loadRsvps, 't-scan': loadScanStats, 't-events': drawEvents, 't-gphotos': loadGuestPhotos }[b.dataset.tab] || (() => {}))(); }));
 $('[data-tab]').classList.add('on');
 
 // ---- Settings (form is generated from this list) ----
@@ -116,11 +137,12 @@ const FIELDS = [  // [column, label, type, fullWidth]  (type 'h' = group heading
   ['', 'Closing message', 'h'], ['closing_en', 'Closing (EN)', 'area'], ['closing_am', 'Closing (AM)', 'area'],
   ['', 'Program', 'h'],
   ['schedule_en', 'Program (EN) — one per line: time | title | description', 'area'], ['schedule_am', 'Program (AM) — one per line: time | title | description', 'area'],
-  ['', 'Display', 'h'], ['default_font', 'Default font style (guests can switch it)', 'font'], ['accent_color', 'Accent colour', 'color'], ['photo_fit', 'How photos are shown', 'fit'], ['telegram_chat', 'Telegram chat ID for RSVP alerts (optional)'], ['music_autoplay', 'Start music when the invitation is opened', 'checkbox']
+  ['', 'Display', 'h'], ['default_font', 'Default font style (guests can switch it)', 'font'], ['accent_color', 'Accent colour', 'color'], ['photo_fit', 'How photos are shown', 'fit'], ['guest_upload', 'Guests can share photos', 'upl'], ['photo_group_link', 'Telegram photo group link (optional)'], ['music_autoplay', 'Start music when the invitation is opened', 'checkbox']
 ];
 const sf = $('#sf');
 sf.innerHTML = FIELDS.map(([n, l, ty, w]) => ty === 'h' ? `<h3 class="grp">${l}</h3>` : `<label${w ? ' class="wide"' : ''}>${l}` + (
   ty === 'area' ? `<textarea name="${n}" rows="${n.startsWith('schedule') ? 6 : 3}"${n.startsWith('schedule') ? ' placeholder="4:00 PM | Ceremony | Church of St. George"' : ''}></textarea>` :
+  ty === 'upl' ? `<select name="${n}"><option value="off">Off</option><option value="guests">Invited guests only (personal link)</option><option value="anyone">Anyone with the link</option></select>` :
   ty === 'fit' ? `<select name="${n}"><option value="contain">Show the whole photo, centred (recommended)</option><option value="cover">Fill the frame (may crop the edges)</option></select>` :
   ty === 'font' ? `<select name="${n}">${Object.entries(FONTS).map(([k, f]) => `<option value="${k}">${f.label}</option>`).join('')}</select>` :
   `<input name="${n}" type="${ty || 'text'}">`) + '</label>').join('') + '<button class="btn">Save details</button>';
@@ -132,10 +154,9 @@ const fromLines = s => s.split('\n').filter(l => l.trim()).map(l => { const p = 
 async function loadSettings() {
   const { data } = await db.from('settings').select('*').eq('event_id', EID).single();
   SET = data || {};
-  const ep = await db.from('event_private').select('telegram_chat').eq('event_id', EID).maybeSingle(); sf.elements.telegram_chat.value = ep.data?.telegram_chat || '';
   PORTRAITS.forEach(([c]) => { $('#pi_' + c).src = data[c] || ''; const [x, y] = (data[c + '_pos'] || '50% 30%').match(/\d+/g); $('#px_' + c).value = x; $('#py_' + c).value = y; setPos(c); });
   for (const el of sf.elements) {
-    if (!el.name || el.name === 'telegram_chat') continue; let v = data[el.name];
+    if (!el.name) continue; let v = data[el.name];
     if (SCH.includes(el.name)) v = toLines(v);
     else if (el.name === 'wedding_date' && v) { const d = new Date(v); v = new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); }
     el.type === 'checkbox' ? (el.checked = !!v) : (el.value = v || (el.type === 'color' ? '#d9b56a' : el.tagName === 'SELECT' ? el.options[0].value : ''));
@@ -146,17 +167,16 @@ sf.addEventListener('input', () => (dirty = true));
 addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); });
 addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 's' && !$('#t-details').hidden) { e.preventDefault(); sf.requestSubmit(); } });
 sf.onsubmit = async e => {
-  e.preventDefault(); const o = { updated_at: new Date().toISOString() }; let tg = '';
+  e.preventDefault(); const o = { updated_at: new Date().toISOString() };
   for (const el of sf.elements) {
     if (!el.name) continue; let v = el.type === 'checkbox' ? el.checked : el.value;
-    if (el.name === 'telegram_chat') { tg = v; continue; }
     if (SCH.includes(el.name)) v = fromLines(v);
     else if (el.name === 'wedding_date') v = v ? new Date(v).toISOString() : null;
     else if (el.name === 'active_theme_index') v = +v;
     o[el.name] = v;
   }
   const { error } = await db.from('settings').update(o).eq('event_id', EID);
-  if (!error) { dirty = false; await db.from('event_private').upsert({ event_id: EID, telegram_chat: tg.trim() || null }); }
+  if (!error) dirty = false;
   toast(error ? error.message : 'Saved ✓');
 };
 
@@ -212,29 +232,13 @@ async function grid(table, el, cols, opts = {}) {
   });
 }
 // ---- Uploads: photos are compressed in the browser; size and count limits are checked here and again in the database ----
-const MB = 1024 * 1024;
-async function shrink(file, max, maxBytes) {
-  if (!/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error('Please use a JPG, PNG or WebP photo');
-  if (file.size > 25 * MB) throw new Error('This photo is over 25 MB — please choose a smaller one');
-  const bmp = await createImageBitmap(file).catch(() => { throw new Error('This photo could not be read'); });
-  let dim = Math.min(1, max / Math.max(bmp.width, bmp.height)), q = 0.85, blob;
-  for (let i = 0; i < 14; i++) {
-    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * dim); c.height = Math.round(bmp.height * dim);
-    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(bmp, 0, 0, c.width, c.height);
-    blob = await new Promise(r => c.toBlob(r, 'image/jpeg', q));
-    if (blob.size <= maxBytes) break;
-    if (q > 0.6) q -= 0.08; else dim *= 0.85;
-  }
-  if (blob.size > maxBytes * 1.5) throw new Error('This photo could not be made small enough');
-  return new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' });
-}
 // size: 'big' (hero / intro, up to 450 KB), 'small' (gallery / couple, up to 280 KB); none = a song (5 MB max)
 async function upload(bucket, original, size) {
   let file = original;
   if (bucket === 'music') {
     if (!/^audio\//.test(file.type)) throw new Error('Please choose an audio file (MP3 or M4A)');
     if (file.size > 5 * MB) throw new Error(`"${file.name}" is ${(file.size / MB).toFixed(1)} MB — songs must be 5 MB or less`);
-  } else file = await shrink(original, size === 'big' ? 1920 : 1400, size === 'big' ? 450 * 1024 : 280 * 1024);
+  } else file = await shrinkImage(original, size === 'big' ? 1920 : 1400, size === 'big' ? 450 * 1024 : 280 * 1024);
   const path = `${EID}/${Date.now()}-${file.name.replace(/[^\w.-]/g, '_')}`;
   const { error } = await db.storage.from(bucket).upload(path, file, { cacheControl: '31536000' });
   if (error) throw error;
@@ -382,6 +386,18 @@ async function loadScanStats() {
   $('#scanStats').innerHTML = `<div class="stats"><div class="stat"><b>${inn.length}/${gs.length}</b><span>Checked in</span></div><div class="stat"><b>${seats(inn)}</b><span>People inside</span></div><div class="stat"><b>${din.length}</b><span>Dinner passes used</span></div></div><h3 class="grp">Recent check-ins</h3>` +
     (inn.sort((a, b) => b.checked_in_at.localeCompare(a.checked_in_at)).slice(0, 8).map(g => `<div class="row"><span>${esc(g.full_name)} · ${new Date(g.checked_in_at).toLocaleTimeString()}</span><button data-undo="${g.id}">Undo</button></div>`).join('') || '<p class="lead">Nobody yet.</p>');
   $$('[data-undo]').forEach(b => (b.onclick = async () => { await db.from('guests').update({ checked_in_at: null }).eq('id', b.dataset.undo); loadScanStats(); }));
+}
+
+// ---- Photos sent by guests ----
+async function loadGuestPhotos() {
+  const r = await db.from('guest_photos').select('*').eq('event_id', EID).order('created_at', { ascending: false }), list = r.data || [];
+  $('#gpSum').textContent = r.error ? r.error.message : `${list.length} / ${EV.max_guest_photos ?? 60} photos${list.length ? '' : ' — none yet. Turn sharing on in Details > Display.'}`;
+  $('#gpGrid').innerHTML = list.map(p => `<figure><a href="${esc(p.url)}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(p.url)}" alt=""></a><figcaption>${esc(p.guest_name || '')}<br><small>${new Date(p.created_at).toLocaleString()}</small></figcaption><button class="danger" data-id="${p.id}" data-u="${esc(p.url)}">Delete</button></figure>`).join('');
+  $$('#gpGrid button').forEach(b => (b.onclick = async () => {
+    if (!confirm('Delete this photo?')) return;
+    await db.storage.from('guest-photos').remove([decodeURIComponent(b.dataset.u.split('/guest-photos/')[1])]);
+    await db.from('guest_photos').delete().eq('id', b.dataset.id); loadGuestPhotos();
+  }));
 }
 
 initToolbar(); boot();

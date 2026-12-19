@@ -7,11 +7,11 @@ const UI = {
   en: { invited: 'You are invited to our wedding', dear: 'Dear', guest: 'Guest', open: 'Open invitation', with: 'Together with our families', couple: 'The Couple', groom: 'The Groom', bride: 'The Bride',
     story: 'Our Story', schedule: 'The Day', gallery: 'Our Moments', venue: 'The Venue', rsvp: 'Kindly Reply', rsvpSub: 'Let us know if you can celebrate with us',
     d: 'Days', h: 'Hours', m: 'Minutes', s: 'Seconds', name: 'Full name', yes: 'Joyfully accept', no: 'Regretfully decline', maybe: 'Not sure yet',
-    guests: 'Number of guests', msg: 'A message for the couple', send: 'Send reply', thanks: 'Thank you! Your reply was received.', map: 'Open in Maps', bye: 'With love & gratitude', gcal: 'Google Calendar', ics: 'Apple / Outlook', share: 'Share invitation', copied: 'Link copied', done: 'We are married! Thank you for celebrating with us.', pass: 'My pass', passT: 'Your invitation pass', passH: 'Show this QR code at the entrance and at dinner.', dl: 'Download', close: 'Close', rsvpClosed: 'RSVPs are now closed. Thank you for celebrating with us!' },
+    guests: 'Number of guests', msg: 'A message for the couple', send: 'Send reply', thanks: 'Thank you! Your reply was received.', map: 'Open in Maps', bye: 'With love & gratitude', gcal: 'Google Calendar', ics: 'Apple / Outlook', share: 'Share invitation', copied: 'Link copied', done: 'We are married! Thank you for celebrating with us.', pass: 'My pass', passT: 'Your invitation pass', passH: 'Show this QR code at the entrance and at dinner.', dl: 'Download', close: 'Close', rsvpClosed: 'RSVPs are now closed. Thank you for celebrating with us!', shareT: 'Share Your Photos', shareH: 'Send your favourite moments from the celebration straight to the couple.', sharePick: 'Choose photos', shareSending: 'Sending', shareDone: 'Thank you! Your photos were sent to the couple. 💛', shareGroup: 'Join our Telegram photo group', shareNeedLink: 'Open your personal invitation link to share photos.', shareDenied: 'Photo sharing is not available right now.' },
   am: { invited: 'ወደ ሠርጋችን በክብር ተጋብዘዋል', dear: 'ውድ', guest: 'እንግዳችን', open: 'ግብዣውን ይክፈቱ', with: 'ከቤተሰቦቻችን ጋር', couple: 'ጥንዶቹ', groom: 'ሙሽራው', bride: 'ሙሽሪት',
     story: 'ታሪካችን', schedule: 'የዕለቱ ፕሮግራም', gallery: 'ትውስታዎቻችን', venue: 'የሠርጉ ቦታ', rsvp: 'ምላሽ ይስጡን', rsvpSub: 'ከእኛ ጋር ለመደሰት መምጣትዎን ያሳውቁን',
     d: 'ቀን', h: 'ሰዓት', m: 'ደቂቃ', s: 'ሰከንድ', name: 'ሙሉ ስም', yes: 'በደስታ እመጣለሁ', no: 'አልመጣም', maybe: 'ገና አልወሰንኩም',
-    guests: 'የእንግዶች ብዛት', msg: 'ለጥንዶቹ መልእክት', send: 'ምላሽ ላክ', thanks: 'እናመሰግናለን! ምላሽዎ ደርሶናል።', map: 'በካርታ ክፈት', bye: 'በፍቅር እና በምስጋና', gcal: 'ጎግል ካሌንደር', ics: 'አፕል / አውትሉክ', share: 'ግብዣውን አጋራ', copied: 'ሊንኩ ተቀድቷል', done: 'ተጋብተናል! ደስታችንን ስለተጋራችሁ እናመሰግናለን።', pass: 'የእኔ መግቢያ ካርድ', passT: 'የግብዣ መግቢያ ካርድዎ', passH: 'ይህን QR ኮድ በመግቢያው እና በእራት ጊዜ ያሳዩ።', dl: 'አውርድ', close: 'ዝጋ', rsvpClosed: 'ምላሽ መቀበል ተዘግቷል። ደስታችንን ስለተጋራችሁ እናመሰግናለን!' }
+    guests: 'የእንግዶች ብዛት', msg: 'ለጥንዶቹ መልእክት', send: 'ምላሽ ላክ', thanks: 'እናመሰግናለን! ምላሽዎ ደርሶናል።', map: 'በካርታ ክፈት', bye: 'በፍቅር እና በምስጋና', gcal: 'ጎግል ካሌንደር', ics: 'አፕል / አውትሉክ', share: 'ግብዣውን አጋራ', copied: 'ሊንኩ ተቀድቷል', done: 'ተጋብተናል! ደስታችንን ስለተጋራችሁ እናመሰግናለን።', pass: 'የእኔ መግቢያ ካርድ', passT: 'የግብዣ መግቢያ ካርድዎ', passH: 'ይህን QR ኮድ በመግቢያው እና በእራት ጊዜ ያሳዩ።', dl: 'አውርድ', close: 'ዝጋ', rsvpClosed: 'ምላሽ መቀበል ተዘግቷል። ደስታችንን ስለተጋራችሁ እናመሰግናለን!', shareT: 'ፎቶዎችዎን ያጋሩ', shareH: 'ከበዓሉ የሚወዷቸውን ጊዜያት በቀጥታ ለጥንዶቹ ይላኩ።', sharePick: 'ፎቶ ይምረጡ', shareSending: 'በመላክ ላይ', shareDone: 'እናመሰግናለን! ፎቶዎችዎ ለጥንዶቹ ተልከዋል። 💛', shareGroup: 'የቴሌግራም የፎቶ ቡድናችንን ይቀላቀሉ', shareNeedLink: 'ፎቶ ለማጋራት የግል የግብዣ ሊንክዎን ይክፈቱ።', shareDenied: 'ፎቶ ማጋራት አሁን አይገኝም።' }
 };
 let lang = localStorage.lang || 'en';
 const t = k => UI[lang][k] || k;
@@ -78,4 +78,22 @@ function passCanvas({ name, seats, title, sub, id }) {
   x.fillStyle = '#f4efe6'; fit(name, 'italic 300 #px "Cormorant Garamond","Noto Serif Ethiopic",serif', 48); x.fillText(name, W / 2, 735);
   x.fillStyle = '#d9b56a'; x.font = '500 22px Jost, sans-serif'; x.fillText(seats + (seats > 1 ? ' SEATS' : ' SEAT'), W / 2, 788);
   return c;
+}
+
+// ---- Photo compressor (used by the admin uploads and by guest photo sharing) ----
+const MB = 1024 * 1024;
+async function shrinkImage(file, max, maxBytes) {
+  if (!/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error('Please use a JPG, PNG or WebP photo');
+  if (file.size > 25 * MB) throw new Error('This photo is over 25 MB — please choose a smaller one');
+  const bmp = await createImageBitmap(file).catch(() => { throw new Error('This photo could not be read'); });
+  let dim = Math.min(1, max / Math.max(bmp.width, bmp.height)), q = 0.85, blob;
+  for (let i = 0; i < 14; i++) {
+    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * dim); c.height = Math.round(bmp.height * dim);
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(bmp, 0, 0, c.width, c.height);
+    blob = await new Promise(r => c.toBlob(r, 'image/jpeg', q));
+    if (blob.size <= maxBytes) break;
+    if (q > 0.6) q -= 0.08; else dim *= 0.85;
+  }
+  if (blob.size > maxBytes * 1.5) throw new Error('This photo could not be made small enough');
+  return new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' });
 }

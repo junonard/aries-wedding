@@ -22,6 +22,11 @@ function render() {
   $('#gallery').hidden = !photos.length;
   [1, 2].forEach(n => { const u = S['couple_photo_' + n], el = $('#p' + n), im = $('img', el); el.style.setProperty('--img', u ? `url("${u}")` : 'none'); el.style.setProperty('--pos', S['couple_photo_' + n + '_pos'] || '50% 30%'); im.hidden = !u; if (u) im.src = u; });
   $('#couple').hidden = !(S.couple_photo_1 || S.couple_photo_2);
+  const gm = S.guest_upload, canUp = EV?.status === 'active' && (gm === 'anyone' || gm === 'guests'), needLink = gm === 'guests' && !GID;
+  $('#share-photos').hidden = !(canUp || S.photo_group_link);
+  $('#gpPick').hidden = !canUp || needLink; $('#gpNameBox').hidden = !canUp || needLink || !!GID;
+  $('#gpMsg').textContent = canUp && needLink ? t('shareNeedLink') : '';
+  const gl = $('#gpGroup'); gl.hidden = !S.photo_group_link; gl.href = S.photo_group_link || '#';
   tick(); observe(); buildDots(); calLinks();
 }
 function tick() {
@@ -102,6 +107,25 @@ function confetti() {
   }
 }
 
+// ---- Guests send photos to the couple ----
+$('#gpFile').onchange = async e => {
+  const files = [...e.target.files].slice(0, 5); e.target.value = ''; if (!files.length) return;
+  const msg = $('#gpMsg');
+  for (const [i, f] of files.entries()) {
+    msg.textContent = `${t('shareSending')} ${i + 1}/${files.length}…`;
+    try {
+      const small = await shrinkImage(f, 1600, 300 * 1024);
+      const path = `${EID}/${GID || 'anon'}/${crypto.randomUUID()}.jpg`;
+      const up = await db.storage.from('guest-photos').upload(path, small, { contentType: 'image/jpeg', cacheControl: '31536000' });
+      if (up.error) throw up.error;
+      const url = db.storage.from('guest-photos').getPublicUrl(path).data.publicUrl;
+      const ins = await db.from('guest_photos').insert({ event_id: EID, guest_id: GID || null, guest_name: $('#gpName').value, url });
+      if (ins.error) throw ins.error;
+    } catch (x) { msg.textContent = /row-level|policy|Unauthorized/i.test(x.message) ? t('shareDenied') : x.message; return; }
+  }
+  msg.textContent = t('shareDone'); confetti();
+};
+
 // ---- Guest pass (QR) ----
 async function openPass() {
   await document.fonts?.ready;
@@ -178,7 +202,7 @@ $$('.pic').forEach(p => {
 
 (async () => {
   initToolbar(render);
-  if (GUEST) $('[name=full_name]').value = GUEST;
+  if (GUEST) { $('[name=full_name]').value = GUEST; $('#gpName').value = GUEST; }
   if (GID) gn.value = GSEATS;
   const evr = await db.from('events').select('*').eq('slug', SLUG).maybeSingle();
   if (!evr.data) { $('#cover').hidden = true; $('#na').hidden = false; return; }   // unknown or unpublished link

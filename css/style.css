@@ -319,3 +319,10 @@ body.fit-cover #coverBg{animation:kb 24s ease-in-out infinite alternate}
 .chips button{margin-left:.4rem;border:0;background:none;color:#e0594a;cursor:pointer;padding:0}
 #na{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:#0a121f;padding:2rem}
 #na .box{display:flex;flex-direction:column;align-items:center;gap:1rem;text-align:center;color:var(--tx)}
+/* guest photo sharing + admin guest photos */
+.gp{display:flex;flex-direction:column;gap:1rem;width:min(420px,100%)}
+#gpPick{cursor:pointer;text-align:center}
+.gpgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:.8rem;margin-top:1rem}
+.gpgrid figure{border:1px solid var(--line);padding:.5rem;background:var(--bg);display:flex;flex-direction:column;gap:.4rem}
+.gpgrid img{width:100%;aspect-ratio:1;object-fit:contain;background:#0003}
+.gpgrid figcaption{font-size:.85rem}.gpgrid small{color:var(--mut)}

@@ -20,7 +20,7 @@
 <div class="wrap" id="panel" hidden>
   <p class="eyebrow">Wedding</p><h2>Admin Panel</h2>
   <div id="evsel" class="evsel" hidden><label>Wedding<select id="eventSel"></select></label></div>
-  <nav><button data-tab="t-home">Overview</button><button data-tab="t-details">Details</button><button data-tab="t-photos">Photos</button><button data-tab="t-music">Music</button><button data-tab="t-guests">Guests</button><button data-tab="t-scan">Check-in</button><button data-tab="t-rsvps">RSVPs</button><button data-tab="t-events" hidden>Weddings</button><a class="navlink" id="viewInv" href="index.html" target="_blank">View invitation ↗</a><button id="logout" class="danger">Log out</button></nav>
+  <nav><button data-tab="t-home">Overview</button><button data-tab="t-details">Details</button><button data-tab="t-photos">Photos</button><button data-tab="t-music">Music</button><button data-tab="t-guests">Guests</button><button data-tab="t-scan">Check-in</button><button data-tab="t-rsvps">RSVPs</button><button data-tab="t-gphotos">Guest photos</button><button data-tab="t-events" hidden>Weddings</button><a class="navlink" id="viewInv" href="index.html" target="_blank">View invitation ↗</a><button id="logout" class="danger">Log out</button></nav>
   <div class="tab" id="noev" hidden>No wedding is linked to this login yet. Please contact your provider.</div>
   <div class="tab" id="t-events" hidden>
     <form id="eventForm" class="inline-form"><label>Link name (letters, numbers, dashes)<input name="slug" placeholder="abel-and-sara" required></label><label>Label<input name="label" placeholder="Abel &amp; Sara"></label><button class="btn">+ New wedding</button></form>
@@ -40,6 +40,7 @@
     <div id="reader"></div><div id="scanResult"></div>
     <div class="inline-form"><label>Or type / paste a pass code<input id="manual" placeholder="WED1:…"></label><button id="manualBtn" class="btn">Check</button></div>
     <div id="scanStats"></div></div>
+  <div class="tab" id="t-gphotos" hidden><p id="gpSum"></p><div id="gpGrid" class="gpgrid"></div></div>
   <div class="tab" id="t-rsvps" hidden><p id="sum"></p><div class="inline-form"><label>Search<input id="rq"></label><label>Show<select id="rf"><option value="">All replies</option><option value="yes">Attending</option><option value="maybe">Maybe</option><option value="no">Declined</option></select></label><button id="csv" class="btn">Export CSV</button></div><div id="rsvpList" style="overflow-x:auto"></div></div>
 </div>
 <div id="qrModal" class="modal" hidden><div class="box"><div id="qrHold"></div><div class="btns"><button id="qrDl" class="btn">Download PNG</button><button id="qrCopy" class="btn ghost">Copy invitation link</button><button id="qrClose" class="btn ghost">Close</button></div></div></div>
