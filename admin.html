@@ -19,11 +19,17 @@
 
 <div class="wrap" id="panel" hidden>
   <p class="eyebrow">Wedding</p><h2>Admin Panel</h2>
-  <nav><button data-tab="t-home">Overview</button><button data-tab="t-details">Details</button><button data-tab="t-photos">Photos</button><button data-tab="t-music">Music</button><button data-tab="t-guests">Guests</button><button data-tab="t-scan">Check-in</button><button data-tab="t-rsvps">RSVPs</button><a class="navlink" href="index.html" target="_blank">View invitation ↗</a><button id="logout" class="danger">Log out</button></nav>
+  <div id="evsel" class="evsel" hidden><label>Wedding<select id="eventSel"></select></label></div>
+  <nav><button data-tab="t-home">Overview</button><button data-tab="t-details">Details</button><button data-tab="t-photos">Photos</button><button data-tab="t-music">Music</button><button data-tab="t-guests">Guests</button><button data-tab="t-scan">Check-in</button><button data-tab="t-rsvps">RSVPs</button><button data-tab="t-events" hidden>Weddings</button><a class="navlink" id="viewInv" href="index.html" target="_blank">View invitation ↗</a><button id="logout" class="danger">Log out</button></nav>
+  <div class="tab" id="noev" hidden>No wedding is linked to this login yet. Please contact your provider.</div>
+  <div class="tab" id="t-events" hidden>
+    <form id="eventForm" class="inline-form"><label>Link name (letters, numbers, dashes)<input name="slug" placeholder="abel-and-sara" required></label><label>Label<input name="label" placeholder="Abel &amp; Sara"></label><button class="btn">+ New wedding</button></form>
+    <p class="lead">New weddings start as <b>draft</b> (hidden). Set <b>active</b> to publish, <b>archived</b> to keep it online with RSVPs closed.</p>
+    <div id="eventList"></div></div>
   <div class="tab" id="t-home"><div id="stats" class="stats"></div><div id="pending"></div><div class="row"><button id="copyGeneral" class="btn">Copy general invitation link</button></div></div>
   <div class="tab" id="t-details" hidden><div id="portraits" class="portraits"></div><form id="sf"></form></div>
-  <div class="tab" id="t-photos" hidden><h3 class="grp">Hero slideshow photos (also the background of every section)</h3><input id="heroFile" type="file" accept="image/*" multiple><div id="heroList"></div><h3 class="grp">Gallery photos</h3><input id="photoFile" type="file" accept="image/*" multiple><div id="photoList"></div></div>
-  <div class="tab" id="t-music" hidden><input id="musicFile" type="file" accept="audio/*" multiple><div id="musicList"></div></div>
+  <div class="tab" id="t-photos" hidden><h3 class="grp">Hero slideshow photos <small id="cHero"></small></h3><p class="lead">Also the background of every section. JPG, PNG or WebP — photos are shrunk automatically.</p><input id="heroFile" type="file" accept="image/jpeg,image/png,image/webp" multiple><div id="heroList"></div><h3 class="grp">Gallery photos <small id="cGal"></small></h3><input id="photoFile" type="file" accept="image/jpeg,image/png,image/webp" multiple><div id="photoList"></div></div>
+  <div class="tab" id="t-music" hidden><h3 class="grp">Songs <small id="cMus"></small></h3><p class="lead">MP3 or M4A, 5 MB maximum each.</p><input id="musicFile" type="file" accept="audio/*" multiple><div id="musicList"></div></div>
   <div class="tab" id="t-guests" hidden>
     <form id="guestForm" class="inline-form"><label>Guest name (EN)<input name="full_name"></label><label>Guest name (AM)<input name="full_name_am"></label><button class="btn">+ Add guest</button></form>
     <div class="row tools"><input id="gq" placeholder="Search guests…"><span id="gCount"></span><button id="printAll">Print all passes</button><button id="gExport">Export CSV</button></div>
