@@ -310,3 +310,12 @@ body.fit-cover .slide::after,body.fit-cover #coverBg::after{background-size:cove
 body.fit-cover .card img,body.fit-cover .pic img{object-fit:cover;object-position:var(--pos)}
 body.fit-cover .slide{transform:scale(1.1);transition:opacity 1.6s ease,transform 7s ease-out}body.fit-cover .slide.on{transform:scale(1)}
 body.fit-cover #coverBg{animation:kb 24s ease-in-out infinite alternate}
+/* multi-wedding admin + not-found page */
+.evsel{margin:.4rem 0 .2rem}.evsel label{max-width:340px}
+.evcard{border:1px solid var(--line);padding:1rem;margin:1rem 0;background:var(--bg)}
+.evhead{display:flex;gap:.8rem;align-items:center;flex-wrap:wrap;margin-bottom:.6rem}.evhead b{font:300 1.5rem var(--serif)}.evhead a{margin-left:auto;color:var(--ac);font-size:.85rem}
+.evgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:.2rem .8rem}
+.grp small{font:500 .75rem var(--sans);color:var(--mut);margin-left:.6rem;letter-spacing:.1em}
+.chips button{margin-left:.4rem;border:0;background:none;color:#e0594a;cursor:pointer;padding:0}
+#na{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:#0a121f;padding:2rem}
+#na .box{display:flex;flex-direction:column;align-items:center;gap:1rem;text-align:center;color:var(--tx)}

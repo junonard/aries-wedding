@@ -1,5 +1,6 @@
 let S = {}, photos = [], heroPics = [], tracks = [], idx = 0, slideIdx = 0, slideTimer;
 const QS = new URLSearchParams(location.search), GUEST = QS.get('guest'), GUEST_AM = QS.get('guest_am'), GID = QS.get('id'), GSEATS = +QS.get('seats') || 1;
+const SLUG = QS.get('e') || 'main'; let EID = null, EV = null;   // which wedding (?e=link-name)
 const tx = k => (lang === 'am' && S[k + '_am']) || S[k] || '';          // translated field with fallback
 const pick = k => S[k + '_' + lang] || S[k + '_en'] || '';
 const nameHtml = n => { const [a, ...r] = (n || '').trim().split(/\s+/); return `<b>${esc(a || '')}</b><small>${esc(r.join(' '))}</small>`; };
@@ -41,7 +42,8 @@ function renderHero() {
   if (!list.length && S.hero_photo) list.push({ url: S.hero_photo, pos: S.hero_photo_pos || '50% 30%' });
   if (!list.length && photos[0]) list.push({ url: photos[0].url, pos: `50% ${photos[0].focus ?? 30}%` });
   $('#bg').hidden = !list.length; document.body.classList.toggle('has-bg', list.length > 0);
-  $('#slides').innerHTML = list.map(x => `<div class="slide" style="--img:url('${esc(x.url)}');--pos:${esc(x.pos)}"></div>`).join('');
+  $('#slides').innerHTML = list.map((x, i) => `<div class="slide" data-u="${esc(x.url)}" style="${i ? '' : `--img:url('${esc(x.url)}');`}--pos:${esc(x.pos)}"></div>`).join('');
+  setTimeout(() => $$('#slides .slide').forEach(s => s.style.setProperty('--img', `url('${s.dataset.u}')`)), 2500);
   $('#pager').innerHTML = list.length > 1 ? list.map(() => '<i></i>').join('') : '';
   clearInterval(slideTimer); showSlide(0, false);
   if (list.length > 1) slideTimer = setInterval(() => showSlide(slideIdx + 1), 5500);
@@ -87,7 +89,7 @@ $('#rsvpForm').onchange = e => { if (e.target.name === 'attending') $('#guestsRo
 $('#rsvpForm').onsubmit = async e => {
   e.preventDefault(); const f = new FormData(e.target), btn = $('button.btn', e.target), att = f.get('attending');
   btn.disabled = true;
-  const { error } = await db.from('rsvps').insert({ full_name: f.get('full_name'), attending: att, number_of_guests: att === 'no' ? 0 : +f.get('number_of_guests'), message: f.get('message') });
+  const { error } = await db.from('rsvps').insert({ event_id: EID, full_name: f.get('full_name'), attending: att, number_of_guests: att === 'no' ? 0 : +f.get('number_of_guests'), message: f.get('message') });
   btn.disabled = false;
   if (error) return ($('#rsvpMsg').textContent = error.message);
   e.target.hidden = true; $('#done').hidden = false; confetti();
@@ -143,7 +145,7 @@ function calLinks() {
 }
 // ---- Share ----
 $('#share').onclick = async () => {
-  const url = location.origin + location.pathname;
+  const url = location.origin + location.pathname + '?e=' + SLUG;
   try { if (navigator.share) await navigator.share({ title: document.title, url }); else { await navigator.clipboard.writeText(url); toast(t('copied')); } } catch {}
 };
 
@@ -178,13 +180,17 @@ $$('.pic').forEach(p => {
   initToolbar(render);
   if (GUEST) $('[name=full_name]').value = GUEST;
   if (GID) gn.value = GSEATS;
+  const evr = await db.from('events').select('*').eq('slug', SLUG).maybeSingle();
+  if (!evr.data) { $('#cover').hidden = true; $('#na').hidden = false; return; }   // unknown or unpublished link
+  EV = evr.data; EID = EV.id;
   const [s, p, m] = await Promise.all([
-    db.from('settings').select('*').eq('id', 1).single(),
-    db.from('photos').select('*').order('sort_order').order('created_at'),
-    db.from('music_tracks').select('*').order('sort_order')
+    db.from('settings').select('*').eq('event_id', EID).maybeSingle(),
+    db.from('photos').select('*').eq('event_id', EID).order('sort_order').order('created_at'),
+    db.from('music_tracks').select('*').eq('event_id', EID).order('sort_order')
   ]);
   [['settings', s], ['photos', p], ['music', m]].forEach(([n, r]) => r.error && console.warn('Supabase', n, r.error.message));
   S = s.data || {}; const all = p.data || []; photos = all.filter(x => x.section !== 'hero'); heroPics = all.filter(x => x.section === 'hero'); tracks = m.data || [];
+  if (EV.status !== 'active') { $('#rsvpForm').hidden = true; $('#rsvpClosed').hidden = false; $('#rsvp > .lead').hidden = true; }   // archived: RSVPs closed
   if (!localStorage.font && S.default_font) setFont(S.default_font);
   if (S.accent_color) { const r = document.documentElement.style; r.setProperty('--ac', S.accent_color); r.setProperty('--line', S.accent_color + '55'); }
   const cv = S.cover_photo || heroPics[0]?.url;
